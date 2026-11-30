@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.11.3)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.11.4)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1113,14 +1113,18 @@ function getScrollOffset(view) {
   };
 }
 
-function getActiveTableCell(state) {
+function getTableCellEditor(state) {
   if (!state || typeof state.field !== "function") return null;
   try {
     const editor = state.field(obsidian.editorInfoField)?.editor;
-    return editor && editor.inTableCell ? editor.activeCM : null;
+    return editor?.inTableCell ? editor : null;
   } catch (e) {
     return null;
   }
+}
+
+function getActiveTableCell(state) {
+  return getTableCellEditor(state)?.activeCM || null;
 }
 
 function debounceHelper(fn, delay, resetTimer = false) {
@@ -1316,7 +1320,15 @@ class CrispTypewriterEngine {
       }
     }
 
-    const mainSelection = view.state.selection.main;
+    const activeCell = getActiveTableCell(view.state);
+    if (activeCell === view) return 0;
+    const cellView = view.hasFocus ? null : activeCell;
+    if (cellView && (
+      !cellView.hasFocus || cellView.composing ||
+      !cellView.dom?.isConnected || !view.dom?.contains(cellView.dom)
+    )) return 0;
+    const cursorView = cellView || view;
+    const mainSelection = cursorView.state.selection.main;
     if (!mainSelection) return 0;
 
     // If user is selecting a text range (highlight drag) and not actively typing, don't jerk the viewport
@@ -1337,10 +1349,10 @@ class CrispTypewriterEngine {
     if (!editorRect || editorRect.height <= 0) return 0;
 
     let currentY;
-    const coords = typeof view.coordsAtPos === "function" ? view.coordsAtPos(pos) : null;
+    const coords = cursorView.coordsAtPos?.(pos);
     if (coords) {
       currentY = coords.top - editorRect.top;
-    } else if (typeof view.lineBlockAt === "function") {
+    } else if (!cellView && typeof view.lineBlockAt === "function") {
       try {
         const lineBlock = view.lineBlockAt(pos);
         if (lineBlock) {
@@ -1557,24 +1569,39 @@ function createTypewriterExtension(plugin) {
       if (!update.docChanged && !update.selectionSet) {
         return;
       }
+      const win = update.view?.dom?.ownerDocument?.defaultView || plugin.mainWindow || window;
+      if (this.rafId && typeof win.cancelAnimationFrame === "function") {
+        win.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+
+      const tableEditor = getTableCellEditor(update.state);
+      const activeCell = tableEditor?.activeCM;
+      const editingCell = activeCell === update.view;
+      if (activeCell && !editingCell && !update.view.hasFocus) return;
+      if (editingCell && !update.transactions.some((tr) =>
+        tr.docChanged
+          ? tr.isUserEvent("input") || tr.isUserEvent("delete") || tr.isUserEvent("undo") || tr.isUserEvent("redo")
+          : tr.isUserEvent("select") && !tr.isUserEvent("select.pointer")
+      )) return;
       // Clicking or drag-selecting must not move the page under the mouse;
       // the next keystroke re-centres the line.
       if (!update.docChanged && isPointerSelectionUpdate(update)) {
         return;
       }
 
+      const scrollView = editingCell ? tableEditor.cm : update.view;
+      if (!scrollView) return;
+
       // Re-engage typewriter scrolling on typing or explicit cursor repositioning
       plugin.typewriterEngine?.onUserActivity();
 
-      const win = update.view?.dom?.ownerDocument?.defaultView || plugin.mainWindow || window;
-      if (this.rafId && typeof win.cancelAnimationFrame === "function") {
-        win.cancelAnimationFrame(this.rafId);
-      }
       if (typeof win.requestAnimationFrame === "function") {
         this.rafId = win.requestAnimationFrame(() => {
           this.rafId = null;
+          if (editingCell && (!activeCell.hasFocus || getActiveTableCell(scrollView.state) !== activeCell)) return;
           plugin.typewriterEngine?.requestScroll(
-            update.view,
+            scrollView,
             update.docChanged ? "doc-change" : "selection",
             update.docChanged
           );

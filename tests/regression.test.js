@@ -2102,6 +2102,99 @@ test('pointer-driven selections do not scroll the typewriter viewport under the 
   instance.destroy();
 });
 
+test("Live Preview table clicks stay put and keyboard activity aligns the active cell", () => {
+  const codemirrorView = { ViewPlugin: { fromClass: (ViewPlugin) => ViewPlugin } };
+  const { createTypewriterExtension, CrispTypewriterEngine, entitle } = loadPluginInternals({ codemirrorView });
+  const frames = [];
+  const windowObject = {
+    requestAnimationFrame(callback) { frames.push(callback); return frames.length; },
+    cancelAnimationFrame(id) { frames[id - 1] = null; },
+  };
+  const plugin = entitle({
+    mainWindow: windowObject,
+    settings: { focusModeEnabled: true, typewriterScrollEnabled: true, typewriterScrollMode: "strict" },
+  });
+  plugin.typewriterEngine = new CrispTypewriterEngine(plugin);
+  const editor = { inTableCell: true };
+  const createView = (scrollTop, height, head, cursorTop) => ({
+    dom: { ownerDocument: { defaultView: windowObject }, isConnected: true },
+    scrollDOM: {
+      scrollTop,
+      scrollHeight: 4000,
+      clientHeight: height,
+      getBoundingClientRect: () => ({ top: 100, height }),
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    state: { selection: { main: { head, empty: true } }, field: () => ({ editor }) },
+    coordsAtPos: (pos) => {
+      assert.equal(pos, head);
+      return { top: cursorTop };
+    },
+  });
+  const note = createView(2200, 800, 150, -1400);
+  const cell = createView(0, 40, 3, 680);
+  note.dom.contains = (dom) => dom === cell.dom;
+  cell.hasFocus = true;
+  editor.cm = note;
+  editor.activeCM = cell;
+  const ViewPlugin = createTypewriterExtension(plugin);
+  const notePlugin = new ViewPlugin(note);
+  const cellPlugin = new ViewPlugin(cell);
+  const update = (instance, docChanged, event) => instance.update({
+    view: instance.view,
+    state: instance.view.state,
+    docChanged,
+    selectionSet: true,
+    transactions: [{ docChanged, isUserEvent: (name) => event === name || Boolean(event?.startsWith(`${name}.`)) }],
+  });
+  const flush = () => frames.splice(0).forEach(callback => callback?.());
+
+  update(cellPlugin, false);
+  update(notePlugin, false);
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2200, "clicking a table cell must not move the note scroller");
+
+  update(notePlugin, true);
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2200, "Obsidian's unannotated table normalization must not cause a jump");
+
+  update(cellPlugin, false, "select");
+  update(notePlugin, false);
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2444, "keyboard selection aligns the active cell at 42% of the note viewport");
+
+  note.scrollDOM.scrollTop = 2200;
+  update(cellPlugin, true, "input.type");
+  update(notePlugin, true, "input.type");
+  update(cellPlugin, false);
+  update(notePlugin, false);
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2200, "a click supersedes a queued typewriter scroll");
+
+  update(cellPlugin, true, "input.type");
+  update(notePlugin, true, "input.type");
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2444, "typing aligns the active cell at 42% of the note viewport");
+  assert.equal(cell.scrollDOM.scrollTop, 0, "the embedded cell is not a separate typewriter scroll target");
+
+  note.scrollDOM.scrollTop = 2200;
+  update(cellPlugin, true, "input.type");
+  update(notePlugin, true, "input.type");
+  cell.hasFocus = false;
+  flush();
+  assert.equal(note.scrollDOM.scrollTop, 2200, "a cell that lost focus must not scroll the note");
+
+  cell.hasFocus = true;
+  cell.coordsAtPos = () => null;
+  assert.equal(plugin.typewriterEngine.calculateScrollDelta(note, true), 0, "an unmeasurable cell must not fall back to the table header");
+  note.hasFocus = true;
+  note.coordsAtPos = () => ({ top: 680 });
+  assert.equal(plugin.typewriterEngine.calculateScrollDelta(note), 244, "the main cursor still wins when text outside the table is focused");
+  notePlugin.destroy();
+  cellPlugin.destroy();
+});
+
 test('cursor selection changes do not restyle every editor on each keystroke', async () => {
   const { CrispFocusPlugin } = loadPluginInternals();
   const { windowObject } = createWindow();
