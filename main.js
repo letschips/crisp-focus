@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.11.4)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.12.0)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -17,6 +17,17 @@
 
 var obsidian = require("obsidian");
 const { requestUrl } = obsidian;
+
+// 界面语言跟随 Obsidian：中文（含繁体）显示中文，其他语言显示英文；读不到（测试）时用中文。
+const UI_ZH = (() => {
+  try {
+    if (typeof obsidian.getLanguage === "function") return /^zh\b/i.test(obsidian.getLanguage() || "en");
+    return /^zh\b/i.test(window.localStorage.getItem("language") || "en");
+  } catch (_) {
+    return true;
+  }
+})();
+const t = (zh, en) => (UI_ZH ? zh : en);
 
 const CRISP_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAiz41HIDpD59SH3DjKnovUO+EEhTJXjvmiug/ev9t4ZQ=
@@ -76,7 +87,7 @@ function focusSubtleTrusted() {
 async function importEd25519PublicKey(pem) {
   const subtle = FOCUS_SUBTLE;
   if (!subtle) {
-    throw new Error("当前 Obsidian 版本不支持 WebCrypto Ed25519");
+    throw new Error(t("当前 Obsidian 版本不支持 WebCrypto Ed25519", "This Obsidian version does not support WebCrypto Ed25519"));
   }
   const pemContents = pem
     .replace("-----BEGIN PUBLIC KEY-----", "")
@@ -105,31 +116,31 @@ function normalizeLicenseCode(input) {
 
 async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-focus", app = null, windowObj = window, options = {}) {
   const trimmed = normalizeLicenseCode(licenseCode);
-  if (!trimmed) return { valid: false, reason: "授权码为空" };
+  if (!trimmed) return { valid: false, reason: t("授权码为空", "License key is empty") };
   const parts = trimmed.split(".");
-  if (parts.length !== 2) return { valid: false, reason: "授权码格式无效" };
+  if (parts.length !== 2) return { valid: false, reason: t("授权码格式无效", "Invalid license key format") };
   const [payloadBase64, signatureBase64] = parts;
   try {
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadBase64));
     const payload = JSON.parse(payloadJson);
     if (!payload || typeof payload !== "object") {
-      return { valid: false, reason: "授权数据无效" };
+      return { valid: false, reason: t("授权数据无效", "Invalid license data") };
     }
-    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: "授权码不属于 Crisp 系列插件" };
+    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: t("授权码不属于 Crisp 系列插件", "This license key does not belong to a Crisp plugin") };
     const features = Array.isArray(payload.features) ? payload.features : [];
     if (!features.includes("all") && !features.includes(targetPluginId)) {
-      return { valid: false, reason: `该授权码未包含 ${targetPluginId} 权限` };
+      return { valid: false, reason: t(`该授权码未包含 ${targetPluginId} 权限`, `This license key does not include ${targetPluginId}`) };
     }
     if (payload.expiresAt) {
       const expiresAt = new Date(payload.expiresAt).getTime();
       if (!Number.isFinite(expiresAt)) {
-        return { valid: false, reason: "授权到期时间无效" };
+        return { valid: false, reason: t("授权到期时间无效", "Invalid license expiry date") };
       }
       if (expiresAt < Date.now()) {
-        return { valid: false, reason: `授权已于 ${String(payload.expiresAt).split("T")[0]} 到期` };
+        return { valid: false, reason: t(`授权已于 ${String(payload.expiresAt).split("T")[0]} 到期`, `License expired on ${String(payload.expiresAt).split("T")[0]}`) };
       }
     }
-    if (!(await focusSubtleTrusted())) return { valid: false, reason: "当前环境无法验证签名" };
+    if (!(await focusSubtleTrusted())) return { valid: false, reason: t("当前环境无法验证签名", "Cannot verify the signature in this environment") };
     const publicKey = await importEd25519PublicKey(CRISP_PUBLIC_KEY_PEM);
     const isValid = await FOCUS_SUBTLE.verify(
       "Ed25519",
@@ -137,7 +148,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-focus", ap
       base64UrlToUint8Array(signatureBase64),
       new TextEncoder().encode(payloadBase64)
     );
-    if (isValid !== true) return { valid: false, reason: "授权签名无效" };
+    if (isValid !== true) return { valid: false, reason: t("授权签名无效", "Invalid license signature") };
     if (options.skipOnline) return { valid: true, payload, source: "offline" };
 
     try {
@@ -174,7 +185,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-focus", ap
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || "授权已被服务端拒绝或设备数已达上限"
+          reason: cloudResult?.reason || t("授权已被服务端拒绝或设备数已达上限", "License rejected by the server or device limit reached")
         };
       }
 
@@ -188,12 +199,12 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-focus", ap
         console.warn(`[Crisp Focus] License server unavailable (status ${res.status}), offline fallback`);
       }
     } catch (netErr) {
-      return { valid: true, payload, message: "离线验证成功", source: "offline" };
+      return { valid: true, payload, message: t("离线验证成功", "Offline check passed"), source: "offline" };
     }
 
-    return { valid: true, payload, message: "离线验证成功", source: "offline" };
+    return { valid: true, payload, message: t("离线验证成功", "Offline check passed"), source: "offline" };
   } catch (e) {
-    return { valid: false, reason: `解析授权码失败: ${e.message}` };
+    return { valid: false, reason: t(`解析授权码失败: ${e.message}`, `Could not parse license key: ${e.message}`) };
   }
 }
 
@@ -257,7 +268,7 @@ async function runFocusVerifier(manager, code, options) {
     try {
       return await FOCUS_LICENSE_VERIFIER.get(manager)(code, "crisp-focus", manager.app, manager.windowObj, options);
     } catch (error) {
-      return { valid: false, reason: `授权验证失败: ${error.message || error}` };
+      return { valid: false, reason: t(`授权验证失败: ${error.message || error}`, `License check failed: ${error.message || error}`) };
     }
   }
 
@@ -272,7 +283,7 @@ class CrispFocusLicenseManager {
     this.setTimer = options.setTimeout || ((fn, delay) => this.windowObj.setTimeout(fn, delay));
     this.clearTimer = options.clearTimeout || ((timer) => this.windowObj.clearTimeout(timer));
     this.expiryTimer = null;
-    this.status = { valid: false, reason: "尚未验证" };
+    this.status = { valid: false, reason: t("尚未验证", "Not verified yet") };
 
     this.verificationId = 0;
     this.backgroundVerification = null;
@@ -311,7 +322,7 @@ class CrispFocusLicenseManager {
   expire() {
     if (!FOCUS_LICENSE_STATE.get(this)) return;
     const raw = this.status?.payload?.expiresAt;
-    setFocusLicense(this, { valid: false, reason: `授权已于 ${String(raw).split("T")[0]} 到期` });
+    setFocusLicense(this, { valid: false, reason: t(`授权已于 ${String(raw).split("T")[0]} 到期`, `License expired on ${String(raw).split("T")[0]}`) });
     this.onEntitlementLost(this.status);
   }
 
@@ -328,7 +339,7 @@ class CrispFocusLicenseManager {
   async initialize() {
     const id = ++this.verificationId;
     const result = await runFocusVerifier(this, this.settings.licenseCode, { skipOnline: true });
-    if (id !== this.verificationId) return { valid: false, stale: true, reason: "授权校验已被更新" };
+    if (id !== this.verificationId) return { valid: false, stale: true, reason: t("授权校验已被更新", "License check was superseded") };
     setFocusLicense(this, result);
     this.scheduleExpiry();
     if (result.valid) this.backgroundVerification = this.verify();
@@ -340,7 +351,7 @@ class CrispFocusLicenseManager {
     const wasEntitled = focusManagerActive(this);
     const result = await runFocusVerifier(this, code, undefined);
 
-    if (id !== this.verificationId) return { valid: false, stale: true, reason: "授权校验已被更新" };
+    if (id !== this.verificationId) return { valid: false, stale: true, reason: t("授权校验已被更新", "License check was superseded") };
 
     if (result.valid && result.source === "online") {
       this.settings.licenseLastOnlineAt = focusClock(this);
@@ -922,7 +933,7 @@ class CrispFocusAudioEngine {
     } catch (err) {
       if (!this.missingAudioNoticed) {
         this.missingAudioNoticed = true;
-        new obsidian.Notice("Crisp Focus 找不到环境音文件。请下载 Release 里的完整包（含 audio 文件夹），放进插件目录。", 10000);
+        new obsidian.Notice(t("Crisp Focus 找不到环境音文件。请下载 Release 里的完整包（含 audio 文件夹），放进插件目录。", "Crisp Focus could not find the ambient sound files. Download the full package from the Release (it includes the audio folder) and put it in the plugin folder."), 10000);
       }
       throw err;
     }
@@ -2351,8 +2362,8 @@ function createInkWaveExtension(plugin) {
 // --------------------------------------------------------------------------
 const FOCUS_SCENES = Object.freeze({
   "silent-writing": Object.freeze({
-    name: "静默写作",
-    description: "只保留平滑光标与打字机定焦，不播放任何声音。",
+    name: t("静默写作", "Silent writing"),
+    description: t("只保留平滑光标与打字机定焦，不播放任何声音。", "Smooth cursor and typewriter scrolling only, no sound."),
     settings: Object.freeze({
       ambientSound: "off",
       ambientVolume: 0.45,
@@ -2374,8 +2385,8 @@ const FOCUS_SCENES = Object.freeze({
     }),
   }),
   "vintage-typewriter": Object.freeze({
-    name: "复古打字机",
-    description: "敏捷光标、严格定焦与清晰的复古打字机反馈。",
+    name: t("复古打字机", "Vintage typewriter"),
+    description: t("敏捷光标、严格定焦与清晰的复古打字机反馈。", "Quick cursor, strict focus and clear vintage typewriter feedback."),
     settings: Object.freeze({
       ambientSound: "off",
       ambientVolume: 0.45,
@@ -2397,8 +2408,8 @@ const FOCUS_SCENES = Object.freeze({
     }),
   }),
   "rainy-writing": Object.freeze({
-    name: "雨天写作",
-    description: "轻柔雨滴按键音、平滑定焦与本地雨声环境。",
+    name: t("雨天写作", "Rainy day writing"),
+    description: t("轻柔雨滴按键音、平滑定焦与本地雨声环境。", "Soft raindrop key sounds, smooth scrolling and local rain ambience."),
     settings: Object.freeze({
       ambientSound: "rain",
       ambientVolume: 0.45,
@@ -2420,8 +2431,8 @@ const FOCUS_SCENES = Object.freeze({
     }),
   }),
   "ocean-zen": Object.freeze({
-    name: "海边禅写",
-    description: "舒缓光标、木鱼反馈、平滑定焦与低音量海浪。",
+    name: t("海边禅写", "Seaside zen writing"),
+    description: t("舒缓光标、木鱼反馈、平滑定焦与低音量海浪。", "Calm cursor, wooden fish feedback, smooth scrolling and quiet ocean waves."),
     settings: Object.freeze({
       ambientSound: "ocean",
       ambientVolume: 0.4,
@@ -2596,7 +2607,7 @@ function cleanSessionLog(rawLog, rawSeq) {
   const seq = Math.max(newest, Number.isInteger(rawSeq) && rawSeq > 0 ? rawSeq : 0);
   return { log, seq };
 }
-const POMODORO_PHASE_LABELS = Object.freeze({ focus: "专注", "short-break": "短休", "long-break": "长休" });
+const POMODORO_PHASE_LABELS = Object.freeze({ focus: t("专注", "Focus"), "short-break": t("短休", "Short break"), "long-break": t("长休", "Long break") });
 
 function clampMinutes(value, fallback, max = 240) {
   return Math.max(1, Math.min(max, Math.round(Number(value) || fallback)));
@@ -2653,43 +2664,43 @@ function pomodoroPhaseViewModel(snap, now) {
   const paused = snap.status === "paused";
   const running = snap.status !== "idle";
   const progress = snap.plannedMs > 0 ? Math.max(0, Math.min(1, 1 - snap.remainingMs / snap.plannedMs)) : 0;
-  const endsAt = running && !paused ? `${clockTime(now + snap.remainingMs)} 结束` : "";
+  const endsAt = running && !paused ? t(`${clockTime(now + snap.remainingMs)} 结束`, `Ends ${clockTime(now + snap.remainingMs)}`) : "";
   // 番茄位只显示这一组（每 every 个一组）里的位置
   const doneInSet = snap.completedRounds % every === 0 && snap.completedRounds > 0 && snap.kind === "break" ? every : snap.completedRounds % every;
   const slots = (current, p = 0) => Array.from({ length: every }, (_, i) => ({ state: i < doneInSet ? "done" : i === current ? "current" : "next", p: i === current ? p : 0 }));
   const foot = { count: snap.todayCount, goal: snap.goal, minutes: snap.todayFocusMinutes };
   const time = formatSessionRemaining(snap.remainingMs);
-  const plan = `专注 ${snap.focusMinutes} 分钟 · 短休 ${snap.shortBreakMinutes} · 每 ${every} 个长休 ${snap.longBreakMinutes}`;
+  const plan = t(`专注 ${snap.focusMinutes} 分钟 · 短休 ${snap.shortBreakMinutes} · 每 ${every} 个长休 ${snap.longBreakMinutes}`, `Focus ${snap.focusMinutes} min · short break ${snap.shortBreakMinutes} · long break ${snap.longBreakMinutes} every ${every}`);
 
   if (running && !snap.pomodoro) {
-    return { state: "single", tone: "focus", paused, pill: paused ? "已暂停" : "单次专注", meta: "", time, sub: paused ? "暂停中，回来接着写" : endsAt, progress, slots: [], foot,
-      actions: [paused ? { id: "resume", label: "继续", primary: true } : { id: "pause", label: "暂停", primary: true }, { id: "stop", label: "结束" }] };
+    return { state: "single", tone: "focus", paused, pill: paused ? t("已暂停", "Paused") : t("单次专注", "Single focus"), meta: "", time, sub: paused ? t("暂停中，回来接着写", "Paused. Pick up where you left off") : endsAt, progress, slots: [], foot,
+      actions: [paused ? { id: "resume", label: t("继续", "Resume"), primary: true } : { id: "pause", label: t("暂停", "Pause"), primary: true }, { id: "stop", label: t("结束", "End") }] };
   }
   if (!snap.entitled && !snap.active) {
-    return { state: "locked", tone: "focus", pill: "番茄钟", meta: "需要激活", time: formatSessionRemaining(snap.focusMinutes * 60000), sub: "激活后可用", progress: 0,
+    return { state: "locked", tone: "focus", pill: t("番茄钟", "Pomodoro"), meta: t("需要激活", "Requires activation"), time: formatSessionRemaining(snap.focusMinutes * 60000), sub: t("激活后可用", "Available after activation"), progress: 0,
       slots: Array.from({ length: every }, () => ({ state: "next", p: 0 })), foot: null,
-      actions: [{ id: "activate", label: "前往激活", primary: true }] };
+      actions: [{ id: "activate", label: t("前往激活", "Go to activation"), primary: true }] };
   }
   if (snap.kind === "focus" && running) {
     const index = (snap.round - 1) % every;
-    return { state: "focus", tone: "focus", paused, pill: paused ? "已暂停" : "专注", meta: `第 ${index + 1} / ${every} 个`, time,
-      sub: paused ? "暂停中，回来接着写" : endsAt, progress, slots: slots(index, progress), foot,
-      actions: [paused ? { id: "resume", label: "继续", primary: true } : { id: "pause", label: "暂停", primary: true }, { id: "end", label: "结束" }] };
+    return { state: "focus", tone: "focus", paused, pill: paused ? t("已暂停", "Paused") : t("专注", "Focus"), meta: t(`第 ${index + 1} / ${every} 个`, `${index + 1} of ${every}`), time,
+      sub: paused ? t("暂停中，回来接着写", "Paused. Pick up where you left off") : endsAt, progress, slots: slots(index, progress), foot,
+      actions: [paused ? { id: "resume", label: t("继续", "Resume"), primary: true } : { id: "pause", label: t("暂停", "Pause"), primary: true }, { id: "end", label: t("结束", "End") }] };
   }
   if (snap.kind === "break" && running) {
     const long = snap.phase === "long-break";
-    return { state: "break", tone: "break", paused, pill: paused ? "休息暂停" : long ? "长休" : "短休", meta: `已完成 ${snap.completedRounds} 个`, time,
-      sub: paused ? "休息也暂停了" : long ? "离开屏幕，喝点水" : "站起来走走，看看远处", progress, slots: slots(-1), foot,
-      actions: [paused ? { id: "resume", label: "继续", primary: true } : null, { id: "skip", label: "跳过休息" }, { id: "end", label: "结束本轮" }].filter(Boolean) };
+    return { state: "break", tone: "break", paused, pill: paused ? t("休息暂停", "Break paused") : long ? t("长休", "Long break") : t("短休", "Short break"), meta: t(`已完成 ${snap.completedRounds} 个`, `${snap.completedRounds} done`), time,
+      sub: paused ? t("休息也暂停了", "Break is paused too") : long ? t("离开屏幕，喝点水", "Step away and drink some water") : t("站起来走走，看看远处", "Stand up and look into the distance"), progress, slots: slots(-1), foot,
+      actions: [paused ? { id: "resume", label: t("继续", "Resume"), primary: true } : null, { id: "skip", label: t("跳过休息", "Skip break") }, { id: "end", label: t("结束本轮", "End round") }].filter(Boolean) };
   }
   if (snap.waiting) {
-    return { state: "waiting", tone: "focus", pill: "休息结束", meta: `第 ${(snap.completedRounds % every) + 1} / ${every} 个`, time: formatSessionRemaining(snap.focusMinutes * 60000),
-      sub: "准备好就开始下一个", progress: 0, slots: slots(-1), foot,
-      actions: [{ id: "next", label: "开始下一个", primary: true }, { id: "end", label: "结束本轮" }] };
+    return { state: "waiting", tone: "focus", pill: t("休息结束", "Break over"), meta: t(`第 ${(snap.completedRounds % every) + 1} / ${every} 个`, `${(snap.completedRounds % every) + 1} of ${every}`), time: formatSessionRemaining(snap.focusMinutes * 60000),
+      sub: t("准备好就开始下一个", "Start the next one when you are ready"), progress: 0, slots: slots(-1), foot,
+      actions: [{ id: "next", label: t("开始下一个", "Start next"), primary: true }, { id: "end", label: t("结束本轮", "End round") }] };
   }
-  return { state: "idle", tone: "focus", pill: "番茄钟", meta: `${every} 个一组`, time: formatSessionRemaining(snap.focusMinutes * 60000), sub: plan, progress: 0,
+  return { state: "idle", tone: "focus", pill: t("番茄钟", "Pomodoro"), meta: t(`${every} 个一组`, `${every} per set`), time: formatSessionRemaining(snap.focusMinutes * 60000), sub: plan, progress: 0,
     slots: Array.from({ length: every }, () => ({ state: "next", p: 0 })), foot,
-    actions: [{ id: "start", label: "开始番茄", primary: true }, { id: "single", label: "单次专注" }] };
+    actions: [{ id: "start", label: t("开始番茄", "Start pomodoro"), primary: true }, { id: "single", label: t("单次专注", "Single focus") }] };
 }
 
 const POMO_RING_RADIUS = 46;
@@ -2754,8 +2765,8 @@ class PomodoroPanelView {
       const foot = root.createDiv({ cls: "crisp-focus-pomo__foot" });
       const left = foot.createSpan({ cls: "crisp-focus-pomo__today" });
       left.createSpan({ cls: "crisp-focus-pomo__count", text: String(vm.foot.count) });
-      left.appendText(` / ${vm.foot.goal} 个番茄`);
-      foot.createSpan({ text: vm.foot.minutes ? `今天专注 ${vm.foot.minutes} 分钟` : "今天还没开始" });
+      left.appendText(t(` / ${vm.foot.goal} 个番茄`, ` / ${vm.foot.goal} pomodoros`));
+      foot.createSpan({ text: vm.foot.minutes ? t(`今天专注 ${vm.foot.minutes} 分钟`, `${vm.foot.minutes} min focused today`) : t("今天还没开始", "Nothing yet today") });
     }
   }
 
@@ -2834,7 +2845,7 @@ function renderAboutCard(container, pluginName, description) {
 
   const title = document.createElement("h3");
   title.className = "crisp-focus-about__title";
-  title.textContent = `关于 ${pluginName}`;
+  title.textContent = t(`关于 ${pluginName}`, `About ${pluginName}`);
 
   const copy = document.createElement("p");
   copy.className = "crisp-focus-about__description";
@@ -2843,10 +2854,10 @@ function renderAboutCard(container, pluginName, description) {
   const byline = document.createElement("p");
   byline.className = "crisp-focus-about__author";
   const label = document.createElement("span");
-  label.textContent = "作者：";
+  label.textContent = t("作者：", "Author: ");
   const author = document.createElement("a");
   author.className = "crisp-focus-about__author-link";
-  author.textContent = "小红书 letschips";
+  author.textContent = t("小红书 letschips", "letschips on Xiaohongshu");
   author.href = "https://xhslink.cn/m/3MwtKu4822b";
   author.target = "_blank";
   author.rel = "noopener noreferrer";
@@ -2873,7 +2884,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
     const editing = active && this.containerEl.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
     if (reason === "tick" || editing) {
       // 正在填授权码或数字时不重建整页，只更新剩余时间
-      this.sessionControlSetting.setDesc(snapshot.status === "idle" ? "" : `剩余 ${formatSessionRemaining(snapshot.remainingMs)}`);
+      this.sessionControlSetting.setDesc(snapshot.status === "idle" ? "" : t(`剩余 ${formatSessionRemaining(snapshot.remainingMs)}`, `${formatSessionRemaining(snapshot.remainingMs)} left`));
       if (editing && reason !== "tick" && !this.pendingRedraw) {
         // 会话状态变了但没重画：离开输入框时补画一次（比如会话恰好结束，之后不再有事件）
         this.pendingRedraw = true;
@@ -2894,17 +2905,17 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     const brandHeader = containerEl.createDiv({ cls: "crisp-brand-header" });
     brandHeader.createEl("h2", { text: "Crisp Focus" });
-    containerEl.createEl("p", { text: "坐下来，专心写", cls: "crisp-brand-slogan" });
+    containerEl.createEl("p", { text: t("坐下来，专心写", "Sit down and write with focus"), cls: "crisp-brand-slogan" });
     if (!focusEntitled(this.plugin)) {
       containerEl.createEl("p", {
         cls: "crisp-focus-locked-note",
-        text: "Crisp Focus 未激活：专注模式、光标、打字机定焦、清爽打字、落字特效、打字音、环境音、专注会话和番茄钟都需要激活后使用。授权码在下方「软件授权」中填写。",
+        text: t("Crisp Focus 未激活：专注模式、光标、打字机定焦、清爽打字、落字特效、打字音、环境音、专注会话和番茄钟都需要激活后使用。授权码在下方「软件授权」中填写。", "Crisp Focus is not activated. Focus mode, cursor, typewriter scrolling, clean typing, ink drop effect, typing sounds, ambient sound, focus sessions and the pomodoro timer require activation. Enter your license key under License below."),
       });
     }
 
     new obsidian.Setting(containerEl)
-      .setName("专注模式")
-      .setDesc("光标、定焦、音效与环境音的总开关")
+      .setName(t("专注模式", "Focus mode"))
+      .setDesc(t("光标、定焦、音效与环境音的总开关", "Master switch for cursor, typewriter scrolling, sounds and ambient sound"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.focusModeEnabled)
@@ -2961,16 +2972,16 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
     };
 
     const sceneGroup = createGroup(
-      "专注场景",
+      t("专注场景", "Focus scenes"),
       "",
       true
     );
 
     new obsidian.Setting(sceneGroup)
-      .setName("当前场景")
-      .setDesc(focusEntitled(this.plugin) ? "" : "打字机定焦和带音效的场景需要激活")
+      .setName(t("当前场景", "Current scene"))
+      .setDesc(focusEntitled(this.plugin) ? "" : t("打字机定焦和带音效的场景需要激活", "Typewriter scrolling and scenes with sound require activation"))
       .addDropdown((dropdown) => {
-        dropdown.addOption("custom", "自定义（当前设置）");
+        dropdown.addOption("custom", t("自定义（当前设置）", "Custom (current settings)"));
         Object.entries(FOCUS_SCENES).forEach(([sceneId, scene]) => {
           dropdown.addOption(sceneId, scene.name);
         });
@@ -2984,20 +2995,20 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
               this.display();
               return;
             }
-            new obsidian.Notice(`Crisp Focus 已切换到“${result.scene.name}”${result.saved ? "" : "，但没能保存"}`);
+            new obsidian.Notice(t(`Crisp Focus 已切换到“${result.scene.name}”${result.saved ? "" : "，但没能保存"}`, `Crisp Focus switched to "${result.scene.name}"${result.saved ? "" : ", but it could not be saved"}`));
             this.display();
           });
       });
 
     const cleanGroup = createGroup(
-      "清爽打字",
-      focusEntitled(this.plugin) ? "" : "需要激活",
+      t("清爽打字", "Clean typing"),
+      focusEntitled(this.plugin) ? "" : t("需要激活", "Requires activation"),
       true
     );
 
     new obsidian.Setting(cleanGroup)
-      .setName("进入清爽打字")
-      .setDesc("鼠标移到顶部显示标签栏")
+      .setName(t("进入清爽打字", "Enter clean typing"))
+      .setDesc(t("鼠标移到顶部显示标签栏", "Move the pointer to the top to show the tab bar"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.cleanTypingActive)
@@ -3007,7 +3018,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(cleanGroup)
-      .setName("同时隐藏状态栏")
+      .setName(t("同时隐藏状态栏", "Also hide the status bar"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.cleanTypingHideStatusBar !== false)
@@ -3017,15 +3028,15 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     const sessionGroup = createGroup(
-      "专注会话",
+      t("专注会话", "Focus session"),
       "",
       true
     );
     const sessionSnapshot = this.plugin.session.getSnapshot();
 
     new obsidian.Setting(sessionGroup)
-      .setName("默认时长")
-      .setDesc("1–240 分钟")
+      .setName(t("默认时长", "Default length"))
+      .setDesc(t("1–240 分钟", "1–240 min"))
       .addText((text) => {
         text.inputEl.type = "number";
         text.inputEl.min = "1";
@@ -3047,12 +3058,12 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     const inPomodoro = Boolean(this.plugin.settings.pomodoroState?.active);
     this.sessionControlSetting = new obsidian.Setting(sessionGroup)
-      .setName("会话控制")
+      .setName(t("会话控制", "Session control"))
       .setDesc(sessionSnapshot.status === "idle"
-        ? (inPomodoro ? "番茄钟进行中，在番茄钟面板里操作" : "")
-        : `剩余 ${formatSessionRemaining(sessionSnapshot.remainingMs)}`)
+        ? (inPomodoro ? t("番茄钟进行中，在番茄钟面板里操作", "A pomodoro is running. Use the pomodoro panel") : "")
+        : t(`剩余 ${formatSessionRemaining(sessionSnapshot.remainingMs)}`, `${formatSessionRemaining(sessionSnapshot.remainingMs)} left`))
       .addButton((button) => button
-        .setButtonText(sessionSnapshot.status === "idle" ? "开始" : "重新开始")
+        .setButtonText(sessionSnapshot.status === "idle" ? t("开始", "Start") : t("重新开始", "Restart"))
         .setCta()
         // 番茄进行中点「重新开始」会清掉整轮番茄
         .setDisabled(inPomodoro)
@@ -3061,7 +3072,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           this.display();
         }))
       .addButton((button) => button
-        .setButtonText(sessionSnapshot.status === "paused" ? "继续" : "暂停")
+        .setButtonText(sessionSnapshot.status === "paused" ? t("继续", "Resume") : t("暂停", "Pause"))
         .setDisabled(sessionSnapshot.status === "idle")
         .onClick(async () => {
           if (sessionSnapshot.status === "paused") {
@@ -3072,7 +3083,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           this.display();
         }))
       .addButton((button) => button
-        .setButtonText("结束")
+        .setButtonText(t("结束", "Stop"))
         .setDisabled(sessionSnapshot.status === "idle")
         .onClick(async () => {
           await this.plugin.stopFocusSession();
@@ -3080,8 +3091,8 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
         }));
 
     const pomodoroGroup = createGroup(
-      "番茄钟",
-      focusEntitled(this.plugin) ? "" : "需要激活",
+      t("番茄钟", "Pomodoro"),
+      focusEntitled(this.plugin) ? "" : t("需要激活", "Requires activation"),
       true
     );
     const numberSetting = (name, desc, key, fallback, min, max) => new obsidian.Setting(pomodoroGroup)
@@ -3099,67 +3110,67 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
         });
         text.inputEl.addEventListener("blur", () => text.setValue(String(this.plugin.settings[key] ?? fallback)));
       });
-    numberSetting("专注时长", "1–240 分钟", "pomodoroFocusMinutes", 25, 1, 240);
-    numberSetting("短休", "1–60 分钟", "pomodoroShortBreakMinutes", 5, 1, 60);
-    numberSetting("长休", "1–90 分钟", "pomodoroLongBreakMinutes", 15, 1, 90);
-    numberSetting("每组几个", "几个番茄后换长休", "pomodoroLongBreakEvery", 4, 2, 12);
-    numberSetting("每日目标", "1–24 个", "pomodoroDailyGoal", 8, 1, 24);
+    numberSetting(t("专注时长", "Focus length"), t("1–240 分钟", "1–240 min"), "pomodoroFocusMinutes", 25, 1, 240);
+    numberSetting(t("短休", "Short break"), t("1–60 分钟", "1–60 min"), "pomodoroShortBreakMinutes", 5, 1, 60);
+    numberSetting(t("长休", "Long break"), t("1–90 分钟", "1–90 min"), "pomodoroLongBreakMinutes", 15, 1, 90);
+    numberSetting(t("每组几个", "Pomodoros per set"), t("几个番茄后换长休", "Pomodoros before a long break"), "pomodoroLongBreakEvery", 4, 2, 12);
+    numberSetting(t("每日目标", "Daily goal"), t("1–24 个", "1–24"), "pomodoroDailyGoal", 8, 1, 24);
     new obsidian.Setting(pomodoroGroup)
-      .setName("休息结束自动开始下一个")
+      .setName(t("休息结束自动开始下一个", "Auto-start next after break"))
       .addToggle((toggle) => toggle.setValue(!!this.plugin.settings.pomodoroAutoStartFocus).onChange(async (value) => {
         this.plugin.settings.pomodoroAutoStartFocus = value;
         await this.plugin.saveSettings();
       }));
     new obsidian.Setting(pomodoroGroup)
-      .setName("阶段提示音")
-      .setDesc("不受打字音效开关影响")
-      .addButton((button) => button.setButtonText("试听").onClick(() => this.plugin.audio?.playChime("focus-end")))
+      .setName(t("阶段提示音", "Phase chime"))
+      .setDesc(t("不受打字音效开关影响", "Not affected by the typing sound switch"))
+      .addButton((button) => button.setButtonText(t("试听", "Preview")).onClick(() => this.plugin.audio?.playChime("focus-end")))
       .addToggle((toggle) => toggle.setValue(this.plugin.settings.pomodoroChime !== false).onChange(async (value) => {
         this.plugin.settings.pomodoroChime = value;
         await this.plugin.saveSettings();
       }));
     new obsidian.Setting(pomodoroGroup)
-      .setName("打开番茄钟")
-      .addButton((button) => button.setButtonText("打开").setCta().onClick(() => this.plugin.openPomodoroModal()));
+      .setName(t("打开番茄钟", "Open pomodoro timer"))
+      .addButton((button) => button.setButtonText(t("打开", "Open")).setCta().onClick(() => this.plugin.openPomodoroModal()));
 
     const licenseGroup = createGroup(
-      "软件授权",
+      t("软件授权", "License"),
       "",
       true
     );
 
     const statusSetting = new obsidian.Setting(licenseGroup)
-      .setName("当前激活状态")
-      .setDesc("正在验证授权状态...");
+      .setName(t("当前激活状态", "License status"))
+      .setDesc(t("正在验证授权状态...", "Checking license status..."));
 
     const licenseStatus = this.plugin.licenseManager.getStatus();
     if (licenseStatus.valid && licenseStatus.payload) {
-      const owner = licenseStatus.payload.userName || "Crisp 用户";
+      const owner = licenseStatus.payload.userName || t("Crisp 用户", "Crisp user");
       const expiry = licenseStatus.payload.expiresAt
-        ? `，到期时间: ${String(licenseStatus.payload.expiresAt).split("T")[0]}`
+        ? t(`，到期时间: ${String(licenseStatus.payload.expiresAt).split("T")[0]}`, `, expires: ${String(licenseStatus.payload.expiresAt).split("T")[0]}`)
         : "";
-      const verification = licenseStatus.source === "offline" ? "离线验证" : "在线验证";
-      statusSetting.setDesc(`✅ 已激活（${verification}，授权给: ${owner}${expiry}）`);
+      const verification = licenseStatus.source === "offline" ? t("离线验证", "offline check") : t("在线验证", "online check");
+      statusSetting.setDesc(t(`✅ 已激活（${verification}，授权给: ${owner}${expiry}）`, `✅ Activated (${verification}, licensed to: ${owner}${expiry})`));
     } else if (this.plugin.settings.licenseCode) {
-      statusSetting.setDesc(`❌ 未激活（${licenseStatus.reason || "授权码无效"}）`);
+      statusSetting.setDesc(t(`❌ 未激活（${licenseStatus.reason || "授权码无效"}）`, `❌ Not activated (${licenseStatus.reason || "Invalid license key"})`));
     } else {
-      statusSetting.setDesc("❌ 未激活");
+      statusSetting.setDesc(t("❌ 未激活", "❌ Not activated"));
     }
 
     new obsidian.Setting(licenseGroup)
-      .setName("输入授权码")
-      .setDesc("授权码会先在本地验签，再发送授权码、设备标识与插件 ID 完成在线设备校验。")
+      .setName(t("输入授权码", "Enter license key"))
+      .setDesc(t("授权码会先在本地验签，再发送授权码、设备标识与插件 ID 完成在线设备校验。", "The license key is verified locally first, then sent with a device identifier and the plugin ID for an online device check."))
       .addText((text) => {
         text.inputEl.type = "password";
         text
-          .setPlaceholder("粘贴 Crisp 授权码...")
+          .setPlaceholder(t("粘贴 Crisp 授权码...", "Paste your Crisp license key..."))
           .setValue(this.licenseDraft || this.plugin.settings.licenseCode)
           .onChange((value) => {
             this.licenseDraft = value;
           });
       })
       .addButton((button) => button
-        .setButtonText("激活 / 重新验证")
+        .setButtonText(t("激活 / 重新验证", "Activate / Re-verify"))
         .setCta()
         .onClick(async () => {
           button.setDisabled(true);
@@ -3171,22 +3182,22 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           }
           if (result.stale) return;
           if (result.valid && result.payload) {
-            new obsidian.Notice(`🎉 Crisp Focus 激活成功！欢迎使用，${result.payload.userName || "Crisp 用户"}`);
+            new obsidian.Notice(t(`🎉 Crisp Focus 激活成功！欢迎使用，${result.payload.userName || "Crisp 用户"}`, `🎉 Crisp Focus activated! Welcome, ${result.payload.userName || "Crisp user"}`));
             this.display();
           } else {
-            new obsidian.Notice(`❌ 激活失败: ${result.reason}`);
+            new obsidian.Notice(t(`❌ 激活失败: ${result.reason}`, `❌ Activation failed: ${result.reason}`));
           }
         }));
 
     // Card 1: Smooth Animated Cursor
     const cursorCard = createGroup(
-      "动效光标",
+      t("动效光标", "Animated cursor"),
       "",
       true
     );
 
     new obsidian.Setting(cursorCard)
-      .setName("启用动效光标")
+      .setName(t("启用动效光标", "Enable animated cursor"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.animatedCursorEnabled)
@@ -3195,9 +3206,9 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           })
       );
 
-    const speedDesc = () => "毫秒";
+    const speedDesc = () => t("毫秒", "milliseconds");
     const speedSetting = new obsidian.Setting(cursorCard)
-      .setName("光标速度")
+      .setName(t("光标速度", "Cursor speed"))
       .setDesc(speedDesc(this.plugin.settings.cursorSpeed ?? 80))
       .addSlider((slider) =>
         slider
@@ -3214,7 +3225,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       .addExtraButton((btn) =>
         btn
           .setIcon("reset")
-          .setTooltip("恢复默认值（80ms）")
+          .setTooltip(t("恢复默认值（80ms）", "Reset to default (80ms)"))
           .onClick(async () => {
             this.plugin.markSceneCustom();
             this.plugin.settings.cursorSpeed = 80;
@@ -3223,9 +3234,9 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           })
       );
 
-    const blinkRateDesc = () => "闪烁一次的毫秒数";
+    const blinkRateDesc = () => t("闪烁一次的毫秒数", "Milliseconds per blink");
     const blinkRateSetting = new obsidian.Setting(cursorCard)
-      .setName("闪烁频率")
+      .setName(t("闪烁频率", "Blink rate"))
       .setDesc(blinkRateDesc(this.plugin.settings.blinkRate ?? 1000))
       .addSlider((slider) =>
         slider
@@ -3242,7 +3253,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       .addExtraButton((btn) =>
         btn
           .setIcon("reset")
-          .setTooltip("恢复默认值（1000ms）")
+          .setTooltip(t("恢复默认值（1000ms）", "Reset to default (1000ms)"))
           .onClick(async () => {
             this.plugin.markSceneCustom();
             this.plugin.settings.blinkRate = 1000;
@@ -3251,9 +3262,9 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           })
       );
 
-    const blinkCountDesc = () => "0 为常亮";
+    const blinkCountDesc = () => t("0 为常亮", "0 keeps it steady");
     const blinkCountSetting = new obsidian.Setting(cursorCard)
-      .setName("闪烁次数")
+      .setName(t("闪烁次数", "Blink count"))
       .setDesc(blinkCountDesc(this.plugin.settings.blinkCount ?? 10))
       .addSlider((slider) =>
         slider
@@ -3270,7 +3281,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       .addExtraButton((btn) =>
         btn
           .setIcon("reset")
-          .setTooltip("恢复默认值（10次）")
+          .setTooltip(t("恢复默认值（10次）", "Reset to default (10)"))
           .onClick(async () => {
             this.plugin.markSceneCustom();
             this.plugin.settings.blinkCount = 10;
@@ -3281,13 +3292,13 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     // Card 2: Typewriter Scrolling Engine
     const typewriterCard = createGroup(
-      "打字机定焦",
-      focusEntitled(this.plugin) ? "" : "需要激活",
+      t("打字机定焦", "Typewriter scrolling"),
+      focusEntitled(this.plugin) ? "" : t("需要激活", "Requires activation"),
       true
     );
 
     new obsidian.Setting(typewriterCard)
-      .setName("启用打字机定焦")
+      .setName(t("启用打字机定焦", "Enable typewriter scrolling"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterScrollEnabled)
@@ -3298,12 +3309,12 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(typewriterCard)
-      .setName("滚动模式")
-      .setDesc("平滑区间在舒适带内移动，严格定焦每行锁定")
+      .setName(t("滚动模式", "Scroll mode"))
+      .setDesc(t("平滑区间在舒适带内移动，严格定焦每行锁定", "Soft moves within a comfort band, strict locks every line"))
       .addDropdown((dropdown) =>
         dropdown
-          .addOption("soft", "🌊 平滑区间 (Soft Mode · 推荐)")
-          .addOption("strict", "🎯 严格定焦 (Strict Mode · 经典打字机)")
+          .addOption("soft", t("🌊 平滑区间 (Soft Mode · 推荐)", "🌊 Soft (recommended)"))
+          .addOption("strict", t("🎯 严格定焦 (Strict Mode · 经典打字机)", "🎯 Strict (classic typewriter)"))
           .setValue(this.plugin.settings.typewriterScrollMode || "soft")
           .onChange(async (val) => {
             await this.plugin.setTypewriterScrollMode(val);
@@ -3311,15 +3322,15 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
           })
       );
 
-    const offsetDesc = () => "屏幕高度的百分比";
+    const offsetDesc = () => t("屏幕高度的百分比", "Percent of screen height");
     const toleranceDesc = () => {
       const offset = this.plugin.settings.typewriterScrollOffset ?? 42;
       const tolerance = this.plugin.settings.typewriterScrollTolerance ?? 10;
-      return `光标在 ${Math.max(0, offset - tolerance)}%–${Math.min(100, offset + tolerance)}% 之间移动`;
+      return t(`光标在 ${Math.max(0, offset - tolerance)}%–${Math.min(100, offset + tolerance)}% 之间移动`, `Cursor moves between ${Math.max(0, offset - tolerance)}% and ${Math.min(100, offset + tolerance)}%`);
     };
     let toleranceSetting = null;
     const offsetSetting = new obsidian.Setting(typewriterCard)
-      .setName("黄金视线高度")
+      .setName(t("黄金视线高度", "Focus line height"))
       .setDesc(offsetDesc(this.plugin.settings.typewriterScrollOffset ?? 42))
       .addSlider((slider) =>
         slider
@@ -3335,7 +3346,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       .addExtraButton((btn) =>
         btn
           .setIcon("reset")
-          .setTooltip("恢复默认高度（42%）")
+          .setTooltip(t("恢复默认高度（42%）", "Reset to default height (42%)"))
           .onClick(async () => {
             await this.plugin.setTypewriterScrollOffset(42);
             this.display();
@@ -3344,7 +3355,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     if ((this.plugin.settings.typewriterScrollMode || "soft") === "soft") {
       toleranceSetting = new obsidian.Setting(typewriterCard)
-        .setName("平滑区间容差")
+        .setName(t("平滑区间容差", "Soft band tolerance"))
         .setDesc(toleranceDesc())
         .addSlider((slider) =>
           slider
@@ -3359,7 +3370,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
         .addExtraButton((btn) =>
           btn
             .setIcon("reset")
-            .setTooltip("恢复默认容差（±10%）")
+            .setTooltip(t("恢复默认容差（±10%）", "Reset to default tolerance (±10%)"))
             .onClick(async () => {
               await this.plugin.setTypewriterScrollTolerance(10);
               this.display();
@@ -3368,8 +3379,8 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
     }
 
     new obsidian.Setting(typewriterCard)
-      .setName("底部留白扩展")
-      .setDesc("按窗格高度补足末尾留白")
+      .setName(t("底部留白扩展", "Extend bottom padding"))
+      .setDesc(t("按窗格高度补足末尾留白", "Pad the end of the note to the pane height"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterScrollBottomPadding)
@@ -3379,7 +3390,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(typewriterCard)
-      .setName("平滑缓动滚动")
+      .setName(t("平滑缓动滚动", "Smooth eased scrolling"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterScrollSmooth)
@@ -3390,13 +3401,13 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     // Card 2b: 落字特效（独立于打字机定焦，需要激活）
     const inkCard = createGroup(
-      "落字特效",
-      focusEntitled(this.plugin) ? "" : "需要激活",
+      t("落字特效", "Ink drop effect"),
+      focusEntitled(this.plugin) ? "" : t("需要激活", "Requires activation"),
       false
     );
 
     const inkSetting = new obsidian.Setting(inkCard)
-      .setName("启用落字特效")
+      .setName(t("启用落字特效", "Enable ink drop effect"))
       .addToggle((toggle) =>
         toggle
           .setValue(!!this.plugin.settings.typewriterInkWaveEnabled)
@@ -3413,17 +3424,17 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       } catch (e) {
         reducedMotion = false;
       }
-      if (obsidian.Platform?.isMobile) inkSetting.setDesc("手机端不显示");
-      else if (reducedMotion) inkSetting.setDesc("系统开启了减少动态效果，暂不显示");
+      if (obsidian.Platform?.isMobile) inkSetting.setDesc(t("手机端不显示", "Not shown on mobile"));
+      else if (reducedMotion) inkSetting.setDesc(t("系统开启了减少动态效果，暂不显示", "Hidden because reduced motion is on"));
     }
 
     if (this.plugin.settings.typewriterInkWaveEnabled) {
       new obsidian.Setting(inkCard)
-        .setName("画法")
+        .setName(t("画法", "Style"))
         .addDropdown((dropdown) =>
           dropdown
-            .addOption("ascii", "字符")
-            .addOption("dots", "点阵")
+            .addOption("ascii", t("字符", "Characters"))
+            .addOption("dots", t("点阵", "Dots"))
             .setValue(this.plugin.settings.typewriterInkWaveStyle === "dots" ? "dots" : "ascii")
             .onChange(async (val) => {
               this.plugin.settings.typewriterInkWaveStyle = val;
@@ -3434,19 +3445,19 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     // Card 3: Multi-Theme Audio Engine
     const audioCard = createGroup(
-      "声音反馈",
+      t("声音反馈", "Sound feedback"),
       "",
       false
     );
 
     new obsidian.Setting(audioCard)
-      .setName("启用音效")
+      .setName(t("启用音效", "Enable sounds"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterAudioEnabled)
           .onChange(async (val) => {
             if (val && !focusEntitled(this.plugin)) {
-              new obsidian.Notice("🔒 开启打字音效属于 Crisp 激活用户专属功能");
+              new obsidian.Notice(t("🔒 开启打字音效属于 Crisp 激活用户专属功能", "🔒 Typing sounds are for activated Crisp users"));
               this.plugin.settings.typewriterAudioEnabled = false;
               await this.plugin.saveSettings();
               this.display();
@@ -3459,18 +3470,18 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(audioCard)
-      .setName("音效主题")
+      .setName(t("音效主题", "Sound theme"))
       .addDropdown((dropdown) =>
         dropdown
-          .addOption("typewriter", "📜 Vintage Typewriter (复古打字机)")
-          .addOption("mechanical", "⌨️ Mechanical Keyboard (麻将轴键盘)")
-          .addOption("raindrop", "🌧️ Raindrop & Bubble (雨滴气泡音)")
-          .addOption("retro8bit", "👾 8-Bit Retro Game (复古8位元)")
-          .addOption("woodenFish", "🪵 Zen Wooden Fish (功德木鱼与磬)")
+          .addOption("typewriter", t("📜 Vintage Typewriter (复古打字机)", "📜 Vintage typewriter"))
+          .addOption("mechanical", t("⌨️ Mechanical Keyboard (麻将轴键盘)", "⌨️ Mechanical keyboard"))
+          .addOption("raindrop", t("🌧️ Raindrop & Bubble (雨滴气泡音)", "🌧️ Raindrop & bubble"))
+          .addOption("retro8bit", t("👾 8-Bit Retro Game (复古8位元)", "👾 8-bit retro game"))
+          .addOption("woodenFish", t("🪵 Zen Wooden Fish (功德木鱼与磬)", "🪵 Zen wooden fish"))
           .setValue(this.plugin.settings.soundTheme || "typewriter")
           .onChange(async (val) => {
             if (!focusEntitled(this.plugin)) {
-              new obsidian.Notice("🔒 切换音效主题属于 Crisp 激活用户专属功能");
+              new obsidian.Notice(t("🔒 切换音效主题属于 Crisp 激活用户专属功能", "🔒 Switching sound themes is for activated Crisp users"));
               this.display();
               return;
             }
@@ -3482,7 +3493,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(audioCard)
-      .setName("主音量")
+      .setName(t("主音量", "Master volume"))
       .addSlider((slider) =>
         slider
           .setLimits(0, 1, 0.05)
@@ -3497,8 +3508,8 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(audioCard)
-      .setName("空格与选字提示音")
-      .setDesc("输入法确认选字也算")
+      .setName(t("空格与选字提示音", "Space and candidate sound"))
+      .setDesc(t("输入法确认选字也算", "Also plays when an IME candidate is confirmed"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterSpaceEnabled)
@@ -3509,7 +3520,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(audioCard)
-      .setName("回车提示音")
+      .setName(t("回车提示音", "Enter key sound"))
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.typewriterBellEnabled)
@@ -3522,24 +3533,24 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
 
     // Card 3: Zen Ambient Audio Generator
     const ambientCard = createGroup(
-      "环境音",
+      t("环境音", "Ambient sound"),
       "",
       false
     );
 
     new obsidian.Setting(ambientCard)
-      .setName("背景环境音")
+      .setName(t("背景环境音", "Background ambience"))
       .addDropdown((dropdown) =>
         dropdown
-          .addOption("off", "Off (关闭)")
-          .addOption("rain", "🌧️ Rainy Day in Town (城镇雨声与鸟鸣)")
-          .addOption("campfire", "🔥 Campfire in the Woods (森林篝火爆裂)")
-          .addOption("ocean", "🌊 Soothing Ocean Waves (舒缓海浪拍岸)")
-          .addOption("wind", "❄️ Arctic Cold Wind (极地寒风呼啸)")
+          .addOption("off", t("Off (关闭)", "Off"))
+          .addOption("rain", t("🌧️ Rainy Day in Town (城镇雨声与鸟鸣)", "🌧️ Rainy day in town"))
+          .addOption("campfire", t("🔥 Campfire in the Woods (森林篝火爆裂)", "🔥 Campfire in the woods"))
+          .addOption("ocean", t("🌊 Soothing Ocean Waves (舒缓海浪拍岸)", "🌊 Soothing ocean waves"))
+          .addOption("wind", t("❄️ Arctic Cold Wind (极地寒风呼啸)", "❄️ Arctic cold wind"))
           .setValue(this.plugin.settings.ambientSound || "off")
           .onChange(async (val) => {
             if (val !== "off" && !focusEntitled(this.plugin)) {
-              new obsidian.Notice("🔒 播放 HD 环境音属于 Crisp 激活用户专属功能");
+              new obsidian.Notice(t("🔒 播放 HD 环境音属于 Crisp 激活用户专属功能", "🔒 HD ambient sound is for activated Crisp users"));
               this.plugin.settings.ambientSound = "off";
               await this.plugin.saveSettings();
               this.display();
@@ -3553,7 +3564,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
       );
 
     new obsidian.Setting(ambientCard)
-      .setName("环境音音量")
+      .setName(t("环境音音量", "Ambient volume"))
       .addSlider((slider) =>
         slider
           .setLimits(0, 1, 0.05)
@@ -3570,7 +3581,7 @@ class CrispFocusSettingTab extends obsidian.PluginSettingTab {
     renderAboutCard(
       containerEl,
       "Crisp Focus",
-      "用克制的视觉与声音反馈，帮助你专注进入和完成每一次书写。"
+      t("用克制的视觉与声音反馈，帮助你专注进入和完成每一次书写。", "Restrained visual and sound feedback to help you settle in and finish every writing session.")
     );
   }
 }
@@ -3625,7 +3636,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     this.audio.pluginDir = this.manifest?.dir || null;
     this.statusBarEl = this.addStatusBarItem();
     this.statusBarEl.classList.add("crisp-focus-session-status");
-    this.statusBarEl.setAttr("aria-label", "Crisp Focus 番茄钟与专注会话");
+    this.statusBarEl.setAttr("aria-label", t("Crisp Focus 番茄钟与专注会话", "Crisp Focus pomodoro and focus session"));
     // 状态栏贴着窗口底边，提示框默认朝下放不下，会被挤回来盖住状态栏
     this.statusBarEl.setAttr("data-tooltip-position", "top");
     // 点状态栏打开番茄钟面板；开始、暂停、跳过休息和结束都在面板里
@@ -3720,71 +3731,71 @@ class CrispFocusPlugin extends obsidian.Plugin {
     // Commands
     this.addCommand({
       id: "toggle-focus-mode",
-      name: "切换专注模式 / Toggle focus mode",
+      name: t("切换专注模式 / Toggle focus mode", "Toggle focus mode"),
       callback: async () => {
         await this.setFocusModeEnabled(!this.settings.focusModeEnabled);
-        new obsidian.Notice(`Crisp Focus 专注模式已${this.settings.focusModeEnabled ? "开启" : "关闭"}`);
+        new obsidian.Notice(t(`Crisp Focus 专注模式已${this.settings.focusModeEnabled ? "开启" : "关闭"}`, `Crisp Focus: focus mode ${this.settings.focusModeEnabled ? "on" : "off"}`));
       }
     });
 
     this.addCommand({
       id: "toggle-animated-cursor",
-      name: "切换动效光标 / Toggle animated cursor",
+      name: t("切换动效光标 / Toggle animated cursor", "Toggle animated cursor"),
       callback: async () => {
         await this.setAnimatedCursorEnabled(!this.settings.animatedCursorEnabled);
-        new obsidian.Notice(`Crisp Focus 动效光标已${this.settings.animatedCursorEnabled ? "开启" : "关闭"}`);
+        new obsidian.Notice(t(`Crisp Focus 动效光标已${this.settings.animatedCursorEnabled ? "开启" : "关闭"}`, `Crisp Focus: animated cursor ${this.settings.animatedCursorEnabled ? "on" : "off"}`));
       }
     });
 
     this.addCommand({
       id: "toggle-typewriter-scroll",
-      name: "切换打字机定焦 / Toggle typewriter scrolling",
+      name: t("切换打字机定焦 / Toggle typewriter scrolling", "Toggle typewriter scrolling"),
       callback: async () => {
         if (await this.setTypewriterScrollEnabled(!this.settings.typewriterScrollEnabled) === false) return;
-        new obsidian.Notice(`Crisp Focus 打字机定焦已${this.settings.typewriterScrollEnabled ? "开启" : "关闭"}`);
+        new obsidian.Notice(t(`Crisp Focus 打字机定焦已${this.settings.typewriterScrollEnabled ? "开启" : "关闭"}`, `Crisp Focus: typewriter scrolling ${this.settings.typewriterScrollEnabled ? "on" : "off"}`));
       }
     });
 
     this.addCommand({
       id: "toggle-ink-effect",
-      name: "切换落字特效 / Toggle ink drop effect",
+      name: t("切换落字特效 / Toggle ink drop effect", "Toggle ink drop effect"),
       callback: async () => {
         if (await this.setInkEffectEnabled(!this.settings.typewriterInkWaveEnabled) === false) return;
-        new obsidian.Notice(`Crisp Focus 落字特效已${this.settings.typewriterInkWaveEnabled ? "开启" : "关闭"}`);
+        new obsidian.Notice(t(`Crisp Focus 落字特效已${this.settings.typewriterInkWaveEnabled ? "开启" : "关闭"}`, `Crisp Focus: ink drop effect ${this.settings.typewriterInkWaveEnabled ? "on" : "off"}`));
       }
     });
 
     this.addCommand({
       id: "toggle-typewriter-mode",
-      name: "切换定焦模式（平滑/严格） / Toggle typewriter mode (Soft/Strict)",
+      name: t("切换定焦模式（平滑/严格） / Toggle typewriter mode (Soft/Strict)", "Toggle typewriter mode (Soft/Strict)"),
       callback: async () => {
         const newMode = this.settings.typewriterScrollMode === "soft" ? "strict" : "soft";
         await this.setTypewriterScrollMode(newMode);
-        new obsidian.Notice(`Crisp Focus 已切换为${newMode === "soft" ? "平滑区间模式" : "严格定焦模式"}`);
+        new obsidian.Notice(t(`Crisp Focus 已切换为${newMode === "soft" ? "平滑区间模式" : "严格定焦模式"}`, `Crisp Focus: switched to ${newMode === "soft" ? "soft" : "strict"} mode`));
       }
     });
 
     this.addCommand({
       id: "toggle-typewriter-audio",
-      name: "切换打字音效 / Toggle sound effects",
+      name: t("切换打字音效 / Toggle sound effects", "Toggle sound effects"),
       callback: async () => {
         if (!this.settings.typewriterAudioEnabled && !focusEntitled(this)) {
-          new obsidian.Notice("🔒 开启打字音效属于 Crisp 激活用户专属功能");
+          new obsidian.Notice(t("🔒 开启打字音效属于 Crisp 激活用户专属功能", "🔒 Typing sounds are for activated Crisp users"));
           return;
         }
         this.markSceneCustom();
         this.settings.typewriterAudioEnabled = !this.settings.typewriterAudioEnabled;
         await this.saveSettings();
-        new obsidian.Notice(`Crisp Focus 音效已${this.settings.typewriterAudioEnabled ? "开启" : "静音"}`);
+        new obsidian.Notice(t(`Crisp Focus 音效已${this.settings.typewriterAudioEnabled ? "开启" : "静音"}`, `Crisp Focus: sounds ${this.settings.typewriterAudioEnabled ? "on" : "muted"}`));
       }
     });
 
     this.addCommand({
       id: "toggle-clean-typing",
-      name: "切换清爽打字 / Toggle clean typing",
+      name: t("切换清爽打字 / Toggle clean typing", "Toggle clean typing"),
       callback: () => {
         if (this.setCleanTypingEnabled(!this.cleanTypingActive)) {
-          new obsidian.Notice(`Crisp Focus 清爽打字已${this.cleanTypingActive ? "开启" : "关闭"}`);
+          new obsidian.Notice(t(`Crisp Focus 清爽打字已${this.cleanTypingActive ? "开启" : "关闭"}`, `Crisp Focus: clean typing ${this.cleanTypingActive ? "on" : "off"}`));
         }
       }
     });
@@ -3792,11 +3803,11 @@ class CrispFocusPlugin extends obsidian.Plugin {
     Object.entries(FOCUS_SCENES).forEach(([sceneId, scene]) => {
       this.addCommand({
         id: `apply-scene-${sceneId}`,
-        name: `应用场景 / Apply scene: ${scene.name}`,
+        name: t(`应用场景 / Apply scene: ${scene.name}`, `Apply scene: ${scene.name}`),
         callback: async () => {
           const result = await this.applyScene(sceneId);
           if (result.applied) {
-            new obsidian.Notice(`Crisp Focus 已切换到“${scene.name}”${result.saved ? "" : "，但没能保存"}`);
+            new obsidian.Notice(t(`Crisp Focus 已切换到“${scene.name}”${result.saved ? "" : "，但没能保存"}`, `Crisp Focus switched to "${scene.name}"${result.saved ? "" : ", but it could not be saved"}`));
           } else {
             new obsidian.Notice(`🔒 ${result.reason}`);
           }
@@ -3806,12 +3817,12 @@ class CrispFocusPlugin extends obsidian.Plugin {
 
     this.addCommand({
       id: "open-pomodoro",
-      name: "打开番茄钟 / Open pomodoro timer",
+      name: t("打开番茄钟 / Open pomodoro timer", "Open pomodoro timer"),
       callback: () => this.openPomodoroModal(),
     });
     this.addCommand({
       id: "start-pomodoro",
-      name: "开始番茄 / Start pomodoro",
+      name: t("开始番茄 / Start pomodoro", "Start pomodoro"),
       // 休息结束、等下一个时接着这一轮（保留轮次和绑定的任务）；Crisp Pets 的「开始下一个」走这条命令
       callback: () => (this.settings.pomodoroState?.waiting && this.session.getSnapshot().status === "idle"
         ? this.startNextPomodoro()
@@ -3819,10 +3830,10 @@ class CrispFocusPlugin extends obsidian.Plugin {
     });
     this.addCommand({
       id: "skip-pomodoro-break",
-      name: "跳过休息 / Skip pomodoro break",
+      name: t("跳过休息 / Skip pomodoro break", "Skip pomodoro break"),
       callback: () => {
         if (this.settings.sessionMeta?.kind !== "break") {
-          new obsidian.Notice("现在不是番茄钟的休息时间");
+          new obsidian.Notice(t("现在不是番茄钟的休息时间", "It is not pomodoro break time"));
           return;
         }
         return this.skipPomodoroBreak();
@@ -3831,30 +3842,30 @@ class CrispFocusPlugin extends obsidian.Plugin {
 
     this.addCommand({
       id: "start-focus-session-25",
-      name: "开始 25 分钟专注 / Start 25-minute focus session",
+      name: t("开始 25 分钟专注 / Start 25-minute focus session", "Start 25-minute focus session"),
       callback: () => this.startFocusSession(25),
     });
     this.addCommand({
       id: "start-focus-session-50",
-      name: "开始 50 分钟专注 / Start 50-minute focus session",
+      name: t("开始 50 分钟专注 / Start 50-minute focus session", "Start 50-minute focus session"),
       callback: () => this.startFocusSession(50),
     });
     this.addCommand({
       id: "pause-resume-focus-session",
-      name: "暂停或继续专注 / Pause or resume focus session",
+      name: t("暂停或继续专注 / Pause or resume focus session", "Pause or resume focus session"),
       callback: () => {
         const status = this.session.getSnapshot().status;
         if (status === "running") return this.pauseFocusSession();
         if (status === "paused") return this.resumeFocusSession();
-        new obsidian.Notice("当前没有进行中的专注会话");
+        new obsidian.Notice(t("当前没有进行中的专注会话", "No focus session in progress"));
       },
     });
     this.addCommand({
       id: "stop-focus-session",
-      name: "结束专注 / Stop focus session",
+      name: t("结束专注 / Stop focus session", "Stop focus session"),
       callback: () => {
         if (this.session.getSnapshot().status === "idle") {
-          new obsidian.Notice("当前没有进行中的专注会话");
+          new obsidian.Notice(t("当前没有进行中的专注会话", "No focus session in progress"));
           return;
         }
         return this.stopFocusSession();
@@ -3912,7 +3923,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     }
     if (!saved) {
       if (!this.settingsSaveFailed) {
-        new obsidian.Notice("Crisp Focus 的设置没能写入磁盘，重启后可能恢复原样。请检查磁盘空间或同步状态，之后的改动会再次尝试保存。", 12000);
+        new obsidian.Notice(t("Crisp Focus 的设置没能写入磁盘，重启后可能恢复原样。请检查磁盘空间或同步状态，之后的改动会再次尝试保存。", "Crisp Focus could not write its settings to disk and may revert after a restart. Check disk space or sync status; later changes will try to save again."), 12000);
       }
       this.settingsSaveFailed = true;
       return false;
@@ -3971,13 +3982,13 @@ class CrispFocusPlugin extends obsidian.Plugin {
     if (preserved) {
       console.warn(`[Crisp Focus] data.json was unreadable; backed up to ${backupPath}`);
       new obsidian.Notice(
-        `Crisp Focus 设置文件已损坏，已备份为 ${backupPath.split("/").pop()} 并恢复默认设置。如需继续使用付费音效，请重新输入授权码。`,
+        t(`Crisp Focus 设置文件已损坏，已备份为 ${backupPath.split("/").pop()} 并恢复默认设置。如需继续使用付费音效，请重新输入授权码。`, `The Crisp Focus settings file is corrupted. It was backed up as ${backupPath.split("/").pop()} and defaults were restored. Enter your license key again to keep using the paid sounds.`),
         12000
       );
     } else {
       this.settingsWriteBlocked = true;
       new obsidian.Notice(
-        "Crisp Focus 无法读取设置文件，也无法备份它。本次使用默认设置运行，且不会写入 data.json，以免覆盖原文件。",
+        t("Crisp Focus 无法读取设置文件，也无法备份它。本次使用默认设置运行，且不会写入 data.json，以免覆盖原文件。", "Crisp Focus could not read or back up its settings file. It is running with defaults this time and will not write data.json, to avoid overwriting the original."),
         12000
       );
     }
@@ -4023,10 +4034,10 @@ class CrispFocusPlugin extends obsidian.Plugin {
   async applyScene(sceneId) {
     const scene = FOCUS_SCENES[sceneId];
     if (!scene) {
-      return { applied: false, reason: "未知的专注场景" };
+      return { applied: false, reason: t("未知的专注场景", "Unknown focus scene") };
     }
     if (!focusEntitled(this)) {
-      return { applied: false, reason: "专注场景需要先激活 Crisp Focus" };
+      return { applied: false, reason: t("专注场景需要先激活 Crisp Focus", "Focus scenes require Crisp Focus to be activated") };
     }
 
     Object.assign(this.settings, scene.settings, { activeSceneId: sceneId });
@@ -4074,17 +4085,17 @@ class CrispFocusPlugin extends obsidian.Plugin {
     const time = formatSessionRemaining(snapshot.remainingMs);
     const round = meta?.pomodoro && meta.kind === "focus" ? ` · ${meta.round}/${this.pomodoroEvery()}` : "";
     if (snapshot.status === "running") {
-      this.statusBarEl.setText(isBreak ? `${POMODORO_PHASE_LABELS[meta.phase]} ${time}` : `专注 ${time}${round}`);
+      this.statusBarEl.setText(isBreak ? `${POMODORO_PHASE_LABELS[meta.phase]} ${time}` : t(`专注 ${time}${round}`, `Focus ${time}${round}`));
     } else if (snapshot.status === "paused") {
-      this.statusBarEl.setText(isBreak ? `${POMODORO_PHASE_LABELS[meta.phase]} 暂停 ${time}` : `专注 暂停 ${time}${round}`);
+      this.statusBarEl.setText(isBreak ? t(`${POMODORO_PHASE_LABELS[meta.phase]} 暂停 ${time}`, `${POMODORO_PHASE_LABELS[meta.phase]} paused ${time}`) : t(`专注 暂停 ${time}${round}`, `Focus paused ${time}${round}`));
     } else if (pomodoro?.waiting) {
-      this.statusBarEl.setText(`下一个番茄 · ${pomodoro.round + 1}/${this.pomodoroEvery()}`);
+      this.statusBarEl.setText(t(`下一个番茄 · ${pomodoro.round + 1}/${this.pomodoroEvery()}`, `Next pomodoro · ${pomodoro.round + 1}/${this.pomodoroEvery()}`));
     } else {
-      this.statusBarEl.setText("专注");
+      this.statusBarEl.setText(t("专注", "Focus"));
     }
     const task = snapshot.status !== "idle" || pomodoro ? focusTaskContext(meta?.task || pomodoro?.task) : null;
     // 用 Obsidian 的提示框（能定在上方），不用 title：原生提示会和它叠在一起
-    this.statusBarEl.setAttr("aria-label", task ? `${task.title} · 打开番茄钟` : "打开番茄钟");
+    this.statusBarEl.setAttr("aria-label", task ? t(`${task.title} · 打开番茄钟`, `${task.title} · Open pomodoro timer`) : t("打开番茄钟", "Open pomodoro timer"));
   }
 
   /* 等着开始下一个的那一轮番茄，过了一天就不再接着：今天的计数已经归零，面板从新的一轮开始。
@@ -4107,7 +4118,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     const doc = anchor?.ownerDocument;
     if (!doc?.body?.createDiv) return this.openPomodoroModal();
     const win = doc.defaultView || window;
-    const pop = doc.body.createDiv({ cls: "crisp-focus-pomo-popover", attr: { role: "dialog", "aria-label": "番茄钟" } });
+    const pop = doc.body.createDiv({ cls: "crisp-focus-pomo-popover", attr: { role: "dialog", "aria-label": t("番茄钟", "Pomodoro") } });
     const view = new PomodoroPanelView(this, pop);
     const rect = anchor.getBoundingClientRect();
     pop.style.bottom = `${Math.max(8, win.innerHeight - rect.top + 8)}px`;
@@ -4285,7 +4296,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
   /** 番茄钟和单次专注会话均需要激活。options.task：整轮番茄都记在这个任务上。 */
   async startPomodoro(options = {}) {
     if (!focusEntitled(this)) {
-      new obsidian.Notice("🔒 番茄钟属于 Crisp 激活用户专属功能，请先激活");
+      new obsidian.Notice(t("🔒 番茄钟属于 Crisp 激活用户专属功能，请先激活", "🔒 The pomodoro timer is for activated Crisp users. Please activate first"));
       return null;
     }
     const stopping = this.session.getSnapshot().status !== "idle" ? this.stopFocusSession() : null;
@@ -4300,7 +4311,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     if (!state?.active) return null;
     const kind = phase === "focus" ? "focus" : "break";
     if (kind === "focus" && !focusEntitled(this)) {
-      new obsidian.Notice("🔒 番茄钟属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 番茄钟属于 Crisp 激活用户专属功能", "🔒 The pomodoro timer is for activated Crisp users"));
       return null;
     }
     const minutes = pomodoroPhaseMinutes(this.settings, phase);
@@ -4325,7 +4336,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     const state = this.settings.pomodoroState;
     if (!state?.active || this.session.getSnapshot().status !== "idle") return null;
     if (!focusEntitled(this)) {
-      new obsidian.Notice("🔒 番茄钟属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 番茄钟属于 Crisp 激活用户专属功能", "🔒 The pomodoro timer is for activated Crisp users"));
       return null;
     }
     return this.startPomodoroPhase("focus");
@@ -4335,7 +4346,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     const meta = this.settings.sessionMeta;
     if (meta?.kind !== "break" || this.session.getSnapshot().status === "idle") return null;
     if (!focusEntitled(this)) {
-      new obsidian.Notice("🔒 番茄钟属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 番茄钟属于 Crisp 激活用户专属功能", "🔒 The pomodoro timer is for activated Crisp users"));
       return null;
     }
     this.emitSessionEvent("skip", { completed: false, elapsedMs: this.elapsedMs() });
@@ -4377,7 +4388,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
       return;
     }
     if (this.settings.pomodoroAutoStartFocus && focusEntitled(this)) {
-      new obsidian.Notice(`休息结束，开始第 ${state.round + 1} 个番茄`);
+      new obsidian.Notice(t(`休息结束，开始第 ${state.round + 1} 个番茄`, `Break over. Starting pomodoro ${state.round + 1}`));
       await this.startPomodoroPhase("focus");
       return;
     }
@@ -4385,12 +4396,12 @@ class CrispFocusPlugin extends obsidian.Plugin {
     await this.saveSettings();
     this.renderSessionStatus(this.session.getSnapshot());
     this.pomodoroView?.update();
-    new obsidian.Notice(`休息结束，准备好就开始第 ${state.round + 1} 个番茄`);
+    new obsidian.Notice(t(`休息结束，准备好就开始第 ${state.round + 1} 个番茄`, `Break over. Start pomodoro ${state.round + 1} when you are ready`));
   }
 
   async startFocusSession(minutes = this.settings.sessionDurationMinutes, options = {}) {
     if (!focusEntitled(this)) {
-      new obsidian.Notice("🔒 专注会话需要激活 Crisp Focus，请在设置中输入 Crisp 授权码。");
+      new obsidian.Notice(t("🔒 专注会话需要激活 Crisp Focus，请在设置中输入 Crisp 授权码。", "🔒 Focus sessions require Crisp Focus to be activated. Enter your Crisp license key in settings."));
       return null;
     }
     const duration = Math.max(1, Math.min(240, Math.round(Number(minutes) || 25)));
@@ -4462,7 +4473,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
       this.bumpPomodoroToday(meta.plannedMinutes);
       if (this.settings.pomodoroChime !== false) this.audio?.playChime?.("focus-end");
       const next = nextPomodoroBreak(state.round, this.pomodoroEvery());
-      new obsidian.Notice(`第 ${state.round} 个番茄完成，${POMODORO_PHASE_LABELS[next]} ${pomodoroPhaseMinutes(this.settings, next)} 分钟`);
+      new obsidian.Notice(t(`第 ${state.round} 个番茄完成，${POMODORO_PHASE_LABELS[next]} ${pomodoroPhaseMinutes(this.settings, next)} 分钟`, `Pomodoro ${state.round} complete. ${POMODORO_PHASE_LABELS[next]}: ${pomodoroPhaseMinutes(this.settings, next)} min`));
       this.settings.sessionMeta = null;
       await this.startPomodoroPhase(next);
       return;
@@ -4470,7 +4481,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
     this.settings.sessionMeta = null;
     await this.setFocusModeEnabled(false);
     await this.saveSettings();
-    new obsidian.Notice("Crisp Focus 专注会话完成");
+    new obsidian.Notice(t("Crisp Focus 专注会话完成", "Crisp Focus session complete"));
   }
 
   clearCursorStyles() {
@@ -4640,11 +4651,11 @@ class CrispFocusPlugin extends obsidian.Plugin {
     if (enabled === this.cleanTypingActive) return true;
     // 手机端靠视图标题栏返回和切换笔记，隐藏后没有出口
     if (enabled && obsidian.Platform?.isMobile) {
-      new obsidian.Notice("清爽打字目前只支持桌面端");
+      new obsidian.Notice(t("清爽打字目前只支持桌面端", "Clean typing is desktop only"));
       return false;
     }
     if (enabled && !focusEntitled(this)) {
-      new obsidian.Notice("🔒 清爽打字属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 清爽打字属于 Crisp 激活用户专属功能", "🔒 Clean typing is for activated Crisp users"));
       return false;
     }
     const workspace = this.app?.workspace;
@@ -4699,7 +4710,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
 
   async setInkEffectEnabled(enabled) {
     if (enabled && !focusEntitled(this)) {
-      new obsidian.Notice("🔒 落字特效属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 落字特效属于 Crisp 激活用户专属功能", "🔒 The ink drop effect is for activated Crisp users"));
       return false;
     }
     this.settings.typewriterInkWaveEnabled = enabled;
@@ -4709,7 +4720,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
 
   async setTypewriterScrollEnabled(enabled) {
     if (enabled && !focusEntitled(this)) {
-      new obsidian.Notice("🔒 打字机定焦属于 Crisp 激活用户专属功能");
+      new obsidian.Notice(t("🔒 打字机定焦属于 Crisp 激活用户专属功能", "🔒 Typewriter scrolling is for activated Crisp users"));
       return false;
     }
     this.markSceneCustom();
@@ -4812,7 +4823,7 @@ class CrispFocusPlugin extends obsidian.Plugin {
 
   async setFocusModeEnabled(enabled) {
     if (enabled && !focusEntitled(this)) {
-      new obsidian.Notice("🔒 Crisp Focus 需要激活后使用，请在设置中输入 Crisp 授权码。");
+      new obsidian.Notice(t("🔒 Crisp Focus 需要激活后使用，请在设置中输入 Crisp 授权码。", "🔒 Crisp Focus requires activation. Enter your Crisp license key in settings."));
       return;
     }
     this.settings.focusModeEnabled = enabled;
