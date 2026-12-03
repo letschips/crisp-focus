@@ -98,11 +98,7 @@ If `data.json` becomes unreadable (for example after an interrupted sync), the
 plugin copies it to `data.json.corrupt-<timestamp>` before falling back to
 defaults, and never overwrites it when that copy cannot be made.
 
-## Development
-
-```bash
-npm run check
-```
+## Release files
 
 The runtime release contains `main.js`, `manifest.json`, `styles.css`, and the
 `audio/` directory. Keep each vault's `data.json` when deploying an update.
