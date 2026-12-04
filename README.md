@@ -49,6 +49,9 @@ In Sentence focus, use ↑ and ↓ to move between sentences. Press Esc or use
 Back to note to exit. The toolbar hides as you scroll down and reappears
 when you scroll up. The line number preference applies across reading views.
 
+In side-by-side mode, the reader refreshes after you pause typing in the
+source note. It keeps the current sentence and scroll position where possible.
+
 Structured reading formats the display without editing the Markdown file.
 On desktop, opening the reader also enters Clean typing. It requires a
 valid Crisp license.
