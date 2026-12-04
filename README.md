@@ -8,6 +8,7 @@ ambient soundscapes to Obsidian.
 - One Focus mode master switch that preserves individual feature choices.
 - Four atomic Focus scenes for silent, typewriter, rainy, and ocean writing.
 - Clean typing (requires activation): collapses both sidebars and hides tabs, view header, ribbon and (optionally) the status bar, leaving only the page (desktop).
+- Structured reading (requires activation): breaks Chinese and English prose into reading lines with indentation, highlighted logic words and optional line numbers.
 - Restorable 1–240 minute focus sessions with pause, resume, and status-bar controls.
 - Pomodoro timer (requires activation): focus and break phases with a long break after each set, a status-bar panel, phase chimes, and a daily goal.
 - Dual-mode typewriter scrolling (requires activation) with adjustable eye-line height, a soft tolerance band, and viewport-aware end padding.
@@ -36,8 +37,21 @@ status bar hides too unless you keep it in settings. Move the pointer to the top
 of the window to bring the tab bar back while switching notes; the top strip
 still drags the window. Leaving clean typing reopens only the sidebars that were
 open before. The mode is not saved: it ends when the plugin unloads or Obsidian
-restarts. The view header is hidden only for notes, so other views keep their
-actions. Desktop only; requires a valid Crisp license.
+restarts. The view header is hidden in note and structured reading views.
+Desktop only. Requires a valid Crisp license.
+
+## Structured reading
+
+Run `Toggle structured reading` in a Markdown note to read in its current tab,
+or `Open structured reading side-by-side` to read beside the original. Switch
+between Original, Structured, and Sentence focus from the reading toolbar.
+In Sentence focus, use ↑ and ↓ to move between sentences. Press Esc or use
+Back to note to exit. The toolbar hides as you scroll down and reappears
+when you scroll up. The line number preference applies across reading views.
+
+Structured reading formats the display without editing the Markdown file.
+On desktop, opening the reader also enters Clean typing. It requires a
+valid Crisp license.
 
 ## Focus sessions
 
@@ -81,7 +95,7 @@ by session `id`. Breaks are not logged.
 ## License verification and privacy
 
 Focus mode, the animated cursor, all scenes, single focus sessions, typewriter
-scrolling, clean typing, the pomodoro timer, typing feedback and ambient
+scrolling, clean typing, structured reading, the pomodoro timer, typing feedback and ambient
 soundscapes require a valid Crisp license. Without one,
 saved typewriter choices are kept but have no effect until activation. A
 license with an expiry date stops unlocking these features at that moment,
