@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.14.1)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.14.2)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -836,8 +836,30 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   --crisp-focus-reading-number: #f0c479;
 }
 
-.crisp-focus-reading-article .crisp-focus-reading-block {
+.crisp-focus-reading-article:not(.is-original) .crisp-focus-reading-block {
   margin: 0 0 1.15em;
+}
+
+.crisp-focus-reading-article:not(.is-original) .crisp-focus-reading-list-text {
+  display: block;
+  margin: 0;
+}
+
+.crisp-focus-reading-article:not(.is-original) li > p.crisp-focus-reading-block {
+  margin: 0.4em 0;
+}
+
+.crisp-focus-reading-article:not(.is-original) input.task-list-item-checkbox:has(+ .crisp-focus-reading-list-text) {
+  float: inline-start;
+  margin-block-start: 0.4em;
+}
+
+.crisp-focus-reading-article:not(.is-original) input.task-list-item-checkbox + .crisp-focus-reading-list-text {
+  display: flow-root;
+}
+
+.crisp-focus-reading-article:not(.is-original) input.task-list-item-checkbox + .crisp-focus-reading-list-text > .crisp-focus-reading-sentence:first-child {
+  margin-block-start: 0;
 }
 
 .crisp-focus-reading-sentence {
@@ -907,12 +929,30 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
 }
 
 .crisp-focus-reading-original-copy,
-.crisp-focus-reading-article.is-original .crisp-focus-reading-block {
+.crisp-focus-reading-article.is-original .crisp-focus-reading-block:not(.crisp-focus-reading-rich-block) {
   display: none;
 }
 
 .crisp-focus-reading-article.is-original .crisp-focus-reading-original-copy {
   display: block;
+}
+
+.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block :is(.crisp-focus-reading-sentence, .crisp-focus-reading-row, .crisp-focus-reading-line) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  overflow-wrap: inherit;
+}
+
+.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block .crisp-focus-reading-row::before {
+  content: none;
+}
+
+.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block :is(.crisp-focus-reading-logic, .crisp-focus-reading-negative, .crisp-focus-reading-number) {
+  color: inherit;
+  font: inherit;
 }
 
 .crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence:not(.is-current) {

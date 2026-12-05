@@ -43,11 +43,17 @@ Desktop only. Requires a valid Crisp license.
 ## Structured reading
 
 Run `Toggle structured reading` in a Markdown note to read in its current tab,
-or `Open structured reading side-by-side` to read beside the original. Switch
-between Original, Structured, and Sentence focus from the reading toolbar.
+or `Open structured reading side-by-side` to read beside the original. Both
+layouts are also available from the note's right-click menu. Switch between
+Original, Structured, and Sentence focus from the reading toolbar.
 In Sentence focus, use ↑ and ↓ to move between sentences. Press Esc or use
 Back to note to exit. The toolbar hides as you scroll down and reappears
-when you scroll up. The line number preference applies across reading views.
+when you scroll up. The Show line numbers switch in Focus settings under
+Structured reading applies across reading views.
+
+Formatted paragraphs and Markdown lists also participate in sentence focus.
+Links remain clickable, and ordered, unordered, nested, and task lists keep
+their markers and checkboxes.
 
 In side-by-side mode, the reader refreshes after you pause typing in the
 source note. It keeps the current sentence and scroll position where possible.
