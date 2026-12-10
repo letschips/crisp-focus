@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.15.0)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.15.1)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1044,3 +1044,16 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
 
 .crisp-focus-binder-hole { fill: var(--crisp-focus-binder-hole); }
 .crisp-focus-binder-punch { fill: var(--background-primary); }
+/* Dark mode: gunmetal instead of bright chrome, softer shine, visible hole rims. */
+.theme-dark .crisp-focus-binder-m0 { stop-color: #b4b7be; }
+.theme-dark .crisp-focus-binder-m1 { stop-color: #8e9199; }
+.theme-dark .crisp-focus-binder-m2 { stop-color: #5c5f67; }
+.theme-dark .crisp-focus-binder-m3 { stop-color: #34363c; }
+.theme-dark .crisp-focus-binder-m4 { stop-color: #6f727a; }
+.theme-dark .crisp-focus-binder-e0,
+.theme-dark .crisp-focus-binder-e4 { stop-color: #1e1f23; }
+.theme-dark .crisp-focus-binder-e1,
+.theme-dark .crisp-focus-binder-e3 { stop-color: #7a7d85; }
+.theme-dark .crisp-focus-binder-shine { opacity: 0.4; }
+.theme-dark .crisp-focus-binder-shadow { opacity: 0.55; }
+.theme-dark .crisp-focus-binder-hole { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
