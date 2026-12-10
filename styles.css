@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.14.4)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.15.0)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -979,3 +979,68 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
     opacity: 0.72;
   }
 }
+
+/* Side-by-side reading: book spine + metal rings. The gap is pane padding so the resize handle
+   stays inside it; the overlay never takes pointer events. */
+.workspace-split > .crisp-focus-binder-left { padding-inline-end: 22px; }
+.workspace-split > .crisp-focus-binder-right { padding-inline-start: 22px; }
+
+.crisp-focus-binder {
+  --crisp-focus-binder-spine: rgba(0, 0, 0, 0.07);
+  --crisp-focus-binder-spine-edge: rgba(0, 0, 0, 0.2);
+  --crisp-focus-binder-page-shade: rgba(0, 0, 0, 0.1);
+  --crisp-focus-binder-hole: #3b3b40;
+  position: absolute;
+  inset-block: 0;
+  inline-size: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.theme-dark .crisp-focus-binder {
+  --crisp-focus-binder-spine: rgba(0, 0, 0, 0.35);
+  --crisp-focus-binder-spine-edge: rgba(0, 0, 0, 0.6);
+  --crisp-focus-binder-page-shade: rgba(0, 0, 0, 0.25);
+  --crisp-focus-binder-hole: #050506;
+}
+
+.crisp-focus-binder-spine {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -22px;
+  inline-size: 44px;
+  background: linear-gradient(90deg,
+    var(--crisp-focus-binder-spine-edge),
+    var(--crisp-focus-binder-spine) 40%,
+    var(--crisp-focus-binder-spine) 60%,
+    var(--crisp-focus-binder-spine-edge));
+}
+
+.crisp-focus-binder-spine::before,
+.crisp-focus-binder-spine::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inline-size: 12px;
+}
+
+.crisp-focus-binder-spine::before {
+  inset-inline-end: 100%;
+  background: linear-gradient(270deg, var(--crisp-focus-binder-page-shade), transparent);
+}
+
+.crisp-focus-binder-spine::after {
+  inset-inline-start: 100%;
+  background: linear-gradient(90deg, var(--crisp-focus-binder-page-shade), transparent);
+}
+
+.crisp-focus-binder-ring {
+  position: absolute;
+  inset-inline-start: -45px;
+  inline-size: 90px;
+  block-size: 48px;
+  overflow: visible;
+}
+
+.crisp-focus-binder-hole { fill: var(--crisp-focus-binder-hole); }
+.crisp-focus-binder-punch { fill: var(--background-primary); }
