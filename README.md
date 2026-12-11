@@ -50,6 +50,9 @@ In Sentence focus, use ↑ and ↓ to move between sentences. Press Esc or use
 Back to note to exit. The toolbar hides as you scroll down and reappears
 when you scroll up. The Show line numbers switch in Focus settings under
 Structured reading applies across reading views.
+The sun button in the reading toolbar (or the Light and shade switch in
+settings) adds static leaf shadows, window light and paper grain behind the
+reader, with separate light and dark variants.
 
 Formatted paragraphs and Markdown lists also participate in sentence focus.
 Links remain clickable, and ordered, unordered, nested, and task lists keep
