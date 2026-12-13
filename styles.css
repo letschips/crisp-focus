@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.16.1)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.17.0)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -738,6 +738,7 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
 }
 
 .crisp-focus-reading-scroll {
+  overflow-anchor: none;
   flex: 1 1 0;
   min-block-size: 0;
   padding-block-end: 2.5em;
@@ -850,7 +851,28 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
 }
 
 .crisp-focus-reading-nav {
+  align-items: center;
   gap: 0;
+}
+
+.crisp-focus-reading-controls .crisp-focus-reading-counter {
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.crisp-focus-reading-nav input.crisp-focus-reading-progress {
+  width: 4.5rem;
+  max-width: 100%;
+  margin-inline: 0.35em;
+  cursor: pointer;
+}
+
+.crisp-focus-reading-modes button[aria-haspopup="menu"][aria-pressed="true"]::before {
+  content: "⌄";
+  order: 1;
+  margin-inline-start: 0.3em;
+  color: var(--text-muted);
 }
 
 .crisp-focus-reading-actions {
@@ -951,7 +973,7 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   width: calc(var(--crisp-focus-reading-gutter) - 0.8em);
   text-align: end;
   color: var(--text-muted);
-  font: 0.71em/2.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 0.71em/2.8 var(--font-monospace);
   user-select: none;
 }
 
@@ -991,16 +1013,7 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   font-variant-numeric: tabular-nums;
 }
 
-.crisp-focus-reading-original-copy,
-.crisp-focus-reading-article.is-original .crisp-focus-reading-block:not(.crisp-focus-reading-rich-block) {
-  display: none;
-}
-
-.crisp-focus-reading-article.is-original .crisp-focus-reading-original-copy {
-  display: block;
-}
-
-.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block :is(.crisp-focus-reading-sentence, .crisp-focus-reading-row, .crisp-focus-reading-line) {
+.crisp-focus-reading-article.is-original .crisp-focus-reading-block :is(.crisp-focus-reading-sentence, .crisp-focus-reading-row, .crisp-focus-reading-line) {
   display: inline;
   margin: 0;
   padding: 0;
@@ -1009,17 +1022,33 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   overflow-wrap: inherit;
 }
 
-.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block .crisp-focus-reading-row::before {
+.crisp-focus-reading-article.is-original .crisp-focus-reading-block .crisp-focus-reading-row::before {
   content: none;
 }
 
-.crisp-focus-reading-article.is-original .crisp-focus-reading-rich-block :is(.crisp-focus-reading-logic, .crisp-focus-reading-negative, .crisp-focus-reading-number) {
+.crisp-focus-reading-article:is(.is-original, .is-uncolored) :is(.crisp-focus-reading-logic, .crisp-focus-reading-negative, .crisp-focus-reading-number) {
   color: inherit;
   font: inherit;
 }
 
-.crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence:not(.is-current) {
-  opacity: 0.46;
+.crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence:not(.is-current),
+.crisp-focus-reading-article.is-focused :is(blockquote, table, pre, .callout):not(:is(blockquote, .callout, table) *):not(:hover, :focus-within) {
+  opacity: 0.52;
+}
+
+.crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence.is-neighbor:not(.is-current) {
+  opacity: 0.8;
+}
+
+.crisp-focus-reading-article.is-focused .is-current .crisp-focus-reading-row::before {
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crisp-focus-reading-sentence {
+    transition: background-color 120ms ease, opacity 120ms ease;
+  }
 }
 
 .crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence.is-current {
@@ -1030,16 +1059,40 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   cursor: pointer;
 }
 
-@media (max-width: 570px) {
+.crisp-focus-reading-view {
+  container-type: inline-size;
+}
+
+@container (max-width: 570px) {
+  .crisp-focus-reading-nav {
+    order: 1;
+    width: 100%;
+  }
+
+  .crisp-focus-reading-nav input.crisp-focus-reading-progress {
+    flex: 1;
+    min-width: 3rem;
+  }
+
+  .crisp-focus-reading-modes button {
+    padding-inline: 0.35em;
+  }
+
   .crisp-focus-reading-article {
     --crisp-focus-reading-gutter: 1.8em;
-    --crisp-focus-reading-indent: 0.85em;
+    --crisp-focus-reading-indent: 0.72em;
+  }
+}
+
+@container (max-width: 285px) {
+  .crisp-focus-reading-nav {
+    width: auto;
   }
 }
 
 @media (prefers-contrast: more) {
-  .crisp-focus-reading-article.is-focused .crisp-focus-reading-sentence:not(.is-current) {
-    opacity: 0.72;
+  .crisp-focus-reading-article.is-focused :is(.crisp-focus-reading-sentence, blockquote, table, pre, .callout) {
+    opacity: 1 !important;
   }
 }
 
