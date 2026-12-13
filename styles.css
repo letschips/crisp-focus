@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.16.0)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.16.1)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -18,6 +18,11 @@
   cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition: color 0.16s ease, background 0.16s ease;
+}
+
+.crisp-focus-session-status:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
 }
 
 .crisp-focus-session-status.is-running {
@@ -131,6 +136,7 @@
  * 3. Settings Collapsible Card Groups (Apple Spring Accordion)
  * -------------------------------------------------------------------------- */
 .crisp-focus-setting-card {
+  container-type: inline-size;
   margin-bottom: 0.85rem;
   border-radius: 12px;
   background: var(--background-secondary);
@@ -146,6 +152,7 @@
 
 .crisp-focus-setting-card__header {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   padding: 0.85rem 1.15rem;
@@ -164,6 +171,7 @@
 }
 
 .crisp-focus-setting-card__title-group {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.18rem;
@@ -180,6 +188,27 @@
   font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+.crisp-focus-setting-card__value {
+  margin-inline-start: auto;
+  max-width: 54%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.crisp-focus-setting-card[open] .crisp-focus-setting-card__value {
+  display: none;
+}
+
+.crisp-focus-setting-card__header:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -3px;
+  border-radius: 12px;
 }
 
 .crisp-focus-setting-card__chevron {
@@ -248,8 +277,36 @@
 }
 
 .crisp-focus-setting-card select {
-  max-width: 280px;
+  max-width: min(280px, 100%);
   text-overflow: ellipsis;
+}
+
+.crisp-focus-setting-card select option {
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+
+@container (max-width: 450px) {
+  .crisp-focus-setting-card__body .setting-item:has(select, input[type="range"], input[type="password"], button) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .crisp-focus-setting-card__body .setting-item-control {
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .crisp-focus-setting-card__body .setting-item-control :is(select, input) {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .crisp-focus-setting-card__body .setting-item-control :is(select, input[type="range"]) {
+    flex: 1 1 0;
+  }
 }
 
 .crisp-focus-about {
@@ -332,12 +389,15 @@ body {
 .crisp-focus-pomo-popover {
   position: fixed;
   z-index: var(--layer-popover);
-  width: 296px;
+  width: min(296px, calc(100vw - 16px));
+  box-sizing: border-box;
   border-radius: 16px;
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
   box-shadow: var(--shadow-l);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: crisp-pomo-in 140ms ease-out;
 }
 
@@ -357,7 +417,7 @@ body {
 
 .crisp-focus-pomo {
   --pomo-tone: var(--crisp-pomo-red);
-  --pomo-dial: 184px;
+  --pomo-dial: min(184px, 100vw - 72px, clamp(124px, 100vh - 286px, 184px));
   position: relative;
   padding: 20px 20px 16px;
   color: var(--text-normal);
@@ -498,10 +558,12 @@ body {
 
 .crisp-focus-pomo__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .crisp-focus-pomo button.crisp-focus-pomo__btn {
   flex: 1 1 0;
+  min-width: max-content;
   height: 38px;
   padding: 0 12px;
   border-radius: 11px;
@@ -526,6 +588,7 @@ body {
 
 .crisp-focus-pomo__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
