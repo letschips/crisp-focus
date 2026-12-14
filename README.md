@@ -19,7 +19,7 @@ ambient soundscapes to Obsidian.
 - Independent space/IME confirmation and Enter bell switches. The space preference survives scene changes.
 - Four bundled local ambient soundscapes with normalized loudness.
 - IME-aware typing feedback and pop-out window support.
-- Local Ed25519 signature validation with online device verification.
+- Local Ed25519 signature validation with online license and vault verification.
 - No analytics or telemetry.
 
 ## Focus scenes
@@ -112,11 +112,9 @@ soundscapes require a valid Crisp license. Without one,
 saved typewriter choices are kept but have no effect until activation. A
 license with an expiry date stops unlocking these features at that moment,
 even while Obsidian stays open. License signatures are
-validated locally first. The plugin then sends the license code, the current
-Obsidian app/device identifier, and the plugin ID to the Crisp license service
-to register or verify the device. If the service is unreachable, a license
+validated locally first. Online verification sends the license key, plugin ID, vault ID when available, and device identifier to verify the license and its seats. The verification request does not include note content. If the service is unreachable, a license
 with a valid local signature keeps working offline; an explicit rejection from
-the service (revoked, device limit reached) disables these features and pauses an active session.
+the service (for example, a revoked license or no seats left) disables these features and pauses an active session. The same-vault device warning is not a rejection.
 
 The license code is stored only in the current vault's plugin `data.json`.
 Keep that file private and exclude it from shared archives.
@@ -133,3 +131,13 @@ The runtime release contains `main.js`, `manifest.json`, `styles.css`, and the
 
 Before public distribution, verify that all bundled audio files have
 redistribution rights compatible with the repository's source-code license.
+
+## 多设备与授权名额 / Vault seats and devices
+
+同一授权下，同一个库在多台设备上共用一个名额。请同步库标识后在新设备上联网验证。过去 30 天内，同一个库有 6 台或更多设备联网验证时只显示提醒，不会因此锁定授权。
+
+库标识保存在库配置目录的 `crisp-vault-id.json`（默认目录为 `.obsidian`）。如果没有同步这个文件，不同设备可能被当作不同的库。无法读取或创建库标识时，兼容验证可能按旧的设备方式计数。请勿把授权码粘贴到公开反馈里。
+
+Devices that share the same vault ID use one seat on the same license. Sync the vault ID before verifying on a new device. Six or more devices using that vault in the last 30 days trigger a warning, not a lock.
+
+The vault ID lives in the vault configuration folder in `crisp-vault-id.json` (under `.obsidian` by default). If this file does not sync, devices may count as separate vaults. When a vault ID cannot be read or created, compatibility checks can still count by device. Never paste your license key into a public issue.
