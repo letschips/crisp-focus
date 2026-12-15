@@ -14,10 +14,10 @@ ambient soundscapes to Obsidian.
 - Dual-mode typewriter scrolling (requires activation) with adjustable eye-line height, a soft tolerance band, and viewport-aware end padding.
 - Manual wheel, touch, and scrollbar movement temporarily yields control until writing resumes; mouse clicks and drag selections never move the page.
 - Adjustable animated cursor with reduced-motion support.
-- Ink drop effect (requires activation): a character wave beside the caret; new characters decode from noise as particles land, Enter sweeps the wave, and sentence-ending punctuation blooms. Works in any editing mode, flips above the caret near the bottom edge, dims over nearby text, and stays off with reduced motion, on mobile and in Canvas cards.
+- Ink drop effect (requires activation): choose **Characters**, **Dots** or **Snowflakes** under **Ink drop effect → Style**. The first two decode new text as particles land. With Snowflakes, text appears immediately. Ice crystals turn in the space beside the caret, a gold star blooms at sentence endings, and Enter sends out a small flurry. When neither side of the line has room, the snow disappears rather than covering text. All three styles stay off with reduced motion, on mobile and in Canvas cards.
 - Five synthesized typing themes with a shared output limiter.
 - Independent space/IME confirmation and Enter bell switches. The space preference survives scene changes.
-- Four bundled local ambient soundscapes with normalized loudness.
+- Six bundled local ambient soundscapes, including the quieter **Wood-burning fireplace** and **Hearth and snow outside** under **Ambient sound → Background ambience**. Both winter tracks are original synthesized audio for offline playback, with no bells, music, voices or third-party recordings.
 - IME-aware typing feedback and pop-out window support.
 - Local Ed25519 signature validation with online license and vault verification.
 - No analytics or telemetry.
@@ -124,8 +124,11 @@ defaults, and never overwrites it when that copy cannot be made.
 
 ## Release files
 
-The runtime release contains `main.js`, `manifest.json`, `styles.css`, and the
-`audio/` directory. Keep each vault's `data.json` when deploying an update.
+The two winter tracks are built into `main.js` and play offline after installing
+only the three standard release files (`main.js`, `manifest.json`, `styles.css`).
+The ZIP includes the `audio/` directory with all six tracks, including the
+original rain, campfire, ocean, and wind. Keep each vault's `data.json` when
+deploying an update.
 
 ## Distribution checklist
 
