@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.18.1)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.18.2)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1198,6 +1198,12 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
       var(--crisp-focus-light-shade) 65% 68%,
       transparent 74%),
     var(--crisp-focus-light-warm) !important;
+}
+
+/* Opaque windows: the pane paints its own page colour over the tab group, so the light showed only
+   in the tab-bar strip. Let it through; the root split behind is the same page colour. */
+.workspace .workspace-tabs.crisp-focus-lit-tabs :is(.workspace-tab-container, .workspace-leaf, .workspace-leaf-content > .view-content) {
+  background-color: transparent !important;
 }
 
 .theme-dark .workspace .workspace-tabs.crisp-focus-lit-tabs {
