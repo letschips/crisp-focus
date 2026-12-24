@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.18.8)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.19.0)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -412,19 +412,30 @@ body {
 /* 对话框自带的关闭按钮（新版 Obsidian 是 .modal-header-button）和标题行对齐，标题行右侧给它让出位置 */
 .crisp-focus-pomo-modal .modal-header { display: none; }
 .crisp-focus-pomo-modal .modal-content { margin: 0; }
-.crisp-focus-pomo-modal :is(.modal-close-button, .modal-header-button) { top: 20px; right: 16px; }
+.crisp-focus-pomo-modal :is(.modal-close-button, .modal-header-button) { top: 14px; right: 12px; }
 .crisp-focus-pomo-modal .crisp-focus-pomo__head { padding-right: 34px; }
 
+/* 用色和按钮跟 Crisp Tempo、Pulse 一致：铅笔线条、主题强调色按钮；番茄红只用在番茄上 */
 .crisp-focus-pomo {
-  --pomo-tone: var(--crisp-pomo-red);
-  --pomo-dial: min(184px, 100vw - 72px, clamp(124px, 100vh - 286px, 184px));
+  --pomo-pencil: color-mix(in srgb, var(--text-normal) 72%, transparent);
+  --pomo-paper: var(--background-primary);
+  --pomo-fruit: color-mix(in oklab, var(--crisp-pomo-red) 84%, #857d72);
+  --pomo-leaf: color-mix(in oklab, var(--crisp-pomo-green) 70%, #857d72);
+  --pomo-control: var(--background-primary);
+  --pomo-shadow: 0 1px 2px 0 rgb(0 0 0 / .10), 0 0 0 1px rgb(0 0 0 / .08);
+  --pomo-garden: clamp(72px, 100vh - 350px, 126px);
   position: relative;
-  padding: 20px 20px 16px;
+  padding: 16px 18px 14px;
   color: var(--text-normal);
   font-family: var(--font-interface);
 }
-.crisp-focus-pomo-modal .crisp-focus-pomo { --pomo-dial: 200px; }
-.crisp-focus-pomo[data-tone="break"] { --pomo-tone: var(--crisp-pomo-green); }
+.theme-dark .crisp-focus-pomo {
+  --pomo-control: color-mix(in srgb, var(--text-normal) 9%, var(--background-primary));
+  --pomo-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text-normal) 22%, transparent), 0 1px 2px 0 rgb(0 0 0 / .5);
+}
+/* 任务列表展开时场景让出高度，小屏手机上底部统计才不会被裁掉 */
+.crisp-focus-pomo.is-picking { --pomo-garden: clamp(72px, 100vh - 460px, 126px); }
+.crisp-focus-pomo-modal .modal-content { overflow-y: auto; }
 
 .crisp-focus-pomo__head {
   display: flex;
@@ -433,157 +444,161 @@ body {
   gap: 8px;
   min-height: 24px;
 }
-.crisp-focus-pomo__pill {
-  padding: 2px 9px;
+.crisp-focus-pomo__state { font-size: 13px; font-weight: 600; }
+.crisp-focus-pomo__meta {
+  padding: 1px 8px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--pomo-tone);
-  background: color-mix(in srgb, var(--pomo-tone) 12%, transparent);
+  line-height: 18px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-normal) 5%, transparent);
+  font-variant-numeric: tabular-nums;
 }
-.crisp-focus-pomo__meta {
+.crisp-focus-pomo__time {
+  margin-top: 6px;
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.crisp-focus-pomo__sub {
+  margin-top: 2px;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+.crisp-focus-pomo.is-paused .crisp-focus-pomo__time { color: var(--text-muted); }
+.crisp-focus-pomo[data-state="locked"] .crisp-focus-pomo__time { color: var(--text-faint); }
+
+/* 番茄地 */
+.crisp-focus-pomo__garden {
+  display: block;
+  width: 100%;
+  height: var(--pomo-garden);
+  margin-top: 8px;
+  overflow: visible;
+}
+.crisp-focus-pomo__garden path {
+  fill: none;
+  stroke: var(--pomo-pencil);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.crisp-focus-pomo__garden .is-arc { stroke-width: 1; stroke-dasharray: 1.5 5; opacity: .5; }
+.crisp-focus-pomo__garden .is-trail { stroke: var(--interactive-accent); stroke-width: 1.4; }
+.crisp-focus-pomo__garden .is-trail.is-empty { opacity: 0; }
+.crisp-focus-pomo__garden :is(.is-sun, .is-cloud) { fill: var(--pomo-paper); }
+.crisp-focus-pomo__garden .is-ray { opacity: .7; }
+.crisp-focus-pomo__garden .is-drop { fill: color-mix(in srgb, var(--interactive-accent) 35%, transparent); stroke-width: .9; }
+.crisp-focus-pomo__garden .is-ground { stroke-width: 1.4; opacity: .7; }
+.crisp-focus-pomo__garden .is-under { stroke-width: .8; opacity: .28; }
+.crisp-focus-pomo__garden .is-stake { stroke-width: 1.1; opacity: .4; }
+.crisp-focus-pomo__garden .is-seed { fill: color-mix(in srgb, var(--text-normal) 12%, transparent); stroke-width: 1; opacity: .75; }
+.crisp-focus-pomo__garden .is-leaf { fill: color-mix(in oklab, var(--pomo-leaf) 26%, var(--pomo-paper)); stroke-width: 1.2; }
+.crisp-focus-pomo__garden .is-vein { stroke-width: .7; opacity: .5; }
+.crisp-focus-pomo__garden .is-petal { fill: color-mix(in oklab, var(--color-yellow) 60%, var(--pomo-paper)); stroke-width: .9; }
+.crisp-focus-pomo__garden .is-core { fill: var(--pomo-pencil); stroke: none; }
+.crisp-focus-pomo__garden .is-fruit { fill: color-mix(in oklab, var(--pomo-leaf) 45%, var(--pomo-paper)); }
+.crisp-focus-pomo__garden .is-fruit.is-ripe { fill: var(--pomo-fruit); }
+.crisp-focus-pomo__garden .is-calyx { stroke-width: 1.4; }
+.crisp-focus-pomo__garden .is-shine { stroke: #fff; stroke-width: 1.4; opacity: .7; }
+.crisp-focus-pomo.is-paused .crisp-focus-pomo__garden :is(.is-sky, .is-trail) { opacity: .45; }
+.crisp-focus-pomo[data-state="locked"] .crisp-focus-pomo__garden { opacity: .5; }
+
 /* 从 Crisp Tempo 开始的专注：显示任务名，一行放不下就省略 */
 .crisp-focus-pomo__task {
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 13px;
-  text-align: center;
-  color: var(--text-normal);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 进度环：细轨道 + 圆头进度弧，时间放在环中间 */
-.crisp-focus-pomo__dial {
-  position: relative;
-  width: var(--pomo-dial);
-  height: var(--pomo-dial);
-  margin: 14px auto 0;
-}
-.crisp-focus-pomo__task + .crisp-focus-pomo__dial { margin-top: 10px; }
-.crisp-focus-pomo__ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.crisp-focus-pomo__ring circle {
-  fill: none;
-  stroke-width: 3;
-}
-.crisp-focus-pomo__ring-track { stroke: color-mix(in srgb, var(--pomo-tone) 14%, transparent); }
-.crisp-focus-pomo__ring-fill {
-  stroke: var(--pomo-tone);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear, stroke 200ms ease;
-}
-/* 进度为 0 时圆头会画出一个点，先藏起来 */
-.crisp-focus-pomo__ring-fill.is-empty { opacity: 0; }
-.crisp-focus-pomo:is([data-state="idle"], [data-state="locked"], [data-state="waiting"]) .crisp-focus-pomo__ring-track {
-  stroke: var(--background-modifier-border);
-}
-.crisp-focus-pomo__face {
-  position: absolute;
-  inset: 0;
+/* 选任务：一行标题，点开是最多 3 件 Tempo 任务，行的样子和 Tempo 列表一致 */
+.crisp-focus-pomo__pick { margin: 8px -8px 0; }
+.crisp-focus-pomo button:is(.crisp-focus-pomo__pick-toggle, .crisp-focus-pomo__pick-item) {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-normal);
+  cursor: pointer;
 }
-
-.crisp-focus-pomo__time {
-  font-size: calc(var(--pomo-dial) * 0.25);
-  line-height: 1;
-  font-weight: 300;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-/* 暂停：数字、阶段标签和进度弧变灰，按钮仍用阶段的颜色 */
-.crisp-focus-pomo.is-paused .crisp-focus-pomo__time { color: var(--text-muted); }
-.crisp-focus-pomo.is-paused .crisp-focus-pomo__pill { color: var(--text-muted); background: var(--background-modifier-hover); }
-.crisp-focus-pomo.is-paused .crisp-focus-pomo__ring-fill { stroke: var(--text-faint); }
-.crisp-focus-pomo[data-state="locked"] .crisp-focus-pomo__time { color: var(--text-faint); }
-.crisp-focus-pomo__sub {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-muted);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-/* 环下面的说明：番茄设置、激活提示、休息结束 */
-.crisp-focus-pomo > .crisp-focus-pomo__sub { margin-top: 10px; }
-
-/* 番茄位：完成的是带果蒂的实心番茄，当前这个像钟面一样扫过，没做的是空心圈 */
-.crisp-focus-pomo__slots {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin: 16px 0 18px;
-}
-.crisp-focus-pomo__slots.is-empty { display: none; }
-.crisp-focus-pomo__slot {
-  --p: 0;
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--background-modifier-border-hover);
-}
-.crisp-focus-pomo__slot.is-done {
-  background: var(--crisp-pomo-red);
-  box-shadow: none;
-}
-.crisp-focus-pomo__slot.is-done::before {
+.crisp-focus-pomo button.crisp-focus-pomo__pick-toggle { justify-content: space-between; color: var(--text-muted); }
+.crisp-focus-pomo button.crisp-focus-pomo__pick-toggle.has-task { color: var(--text-normal); }
+.crisp-focus-pomo button.crisp-focus-pomo__pick-toggle::after {
   content: "";
-  position: absolute;
-  top: -3px;
-  left: 50%;
-  width: 6px;
-  height: 3px;
-  border-radius: 3px 3px 1px 1px;
-  background: var(--crisp-pomo-green);
-  transform: translateX(-50%) rotate(-12deg);
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  border: solid var(--text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
 }
-.crisp-focus-pomo__slot.is-current {
-  box-shadow: none;
-  background: conic-gradient(var(--pomo-tone) calc(var(--p) * 1turn), color-mix(in srgb, var(--pomo-tone) 16%, transparent) 0);
+.crisp-focus-pomo button.crisp-focus-pomo__pick-toggle[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+.crisp-focus-pomo button:is(.crisp-focus-pomo__pick-toggle, .crisp-focus-pomo__pick-item):hover { background: var(--background-modifier-hover) !important; }
+.crisp-focus-pomo button:is(.crisp-focus-pomo__pick-toggle, .crisp-focus-pomo__pick-item):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+/* 手画的圈，不太圆 */
+.crisp-focus-pomo button.crisp-focus-pomo__pick-item::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border-radius: 52% 48% 45% 55% / 48% 54% 46% 52%;
+  border: 1.2px solid var(--pomo-pencil);
+}
+.crisp-focus-pomo button.crisp-focus-pomo__pick-item.is-chosen { background: color-mix(in srgb, var(--interactive-accent) 12%, transparent) !important; }
+.crisp-focus-pomo button.crisp-focus-pomo__pick-item.is-chosen::before { border: 4px solid var(--interactive-accent); }
+.crisp-focus-pomo__pick-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .crisp-focus-pomo__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
 }
 .crisp-focus-pomo button.crisp-focus-pomo__btn {
   flex: 1 1 0;
   min-width: max-content;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 11px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
   border: none;
-  box-shadow: none !important;
+  box-shadow: var(--pomo-shadow) !important;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-normal);
-  background: var(--background-modifier-hover) !important;
+  background: var(--pomo-control) !important;
   cursor: pointer;
   transition: transform 120ms ease, background-color 120ms ease;
 }
 .crisp-focus-pomo button.crisp-focus-pomo__btn:active { transform: scale(0.97); }
-.crisp-focus-pomo button.crisp-focus-pomo__btn:hover { background: var(--background-modifier-active-hover) !important; }
+.crisp-focus-pomo button.crisp-focus-pomo__btn:hover { background: color-mix(in srgb, var(--text-normal) 5%, var(--pomo-control)) !important; }
 .crisp-focus-pomo button.crisp-focus-pomo__btn.is-primary {
   flex-grow: 1.6;
   color: var(--text-on-accent);
-  background: var(--pomo-tone) !important;
+  background: var(--interactive-accent) !important;
 }
-.crisp-focus-pomo button.crisp-focus-pomo__btn.is-primary:hover { background: color-mix(in srgb, var(--pomo-tone) 88%, black) !important; }
+.crisp-focus-pomo button.crisp-focus-pomo__btn.is-primary:hover { background: var(--interactive-accent-hover) !important; }
 .crisp-focus-pomo button.crisp-focus-pomo__btn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 
 .crisp-focus-pomo__foot {
@@ -591,23 +606,16 @@ body {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--background-modifier-border);
+  gap: 4px 8px;
+  margin-top: 12px;
   font-size: 12px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-.crisp-focus-pomo__count {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-normal);
-}
+.crisp-focus-pomo__count { font-weight: 600; color: var(--text-normal); }
 
 @media (prefers-reduced-motion: reduce) {
   .crisp-focus-pomo-popover { animation: none; }
-  .crisp-focus-pomo__ring-fill { transition: none; }
   .crisp-focus-pomo button.crisp-focus-pomo__btn { transition: none; }
   .crisp-focus-pomo button.crisp-focus-pomo__btn:active { transform: none; }
 }

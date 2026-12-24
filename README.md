@@ -84,6 +84,12 @@ back on. By default the next focus waits for you after a break. A soft two-note
 chime marks the end of each phase. The pomodoro timer requires a valid Crisp
 license, including single focus sessions.
 
+The panel draws the set as a row of tomato plants: the current one grows with
+the timer and its tomato turns red when the pomodoro is done, while the sun
+crosses the sky once per phase (a rain cloud during breaks). With Crisp Tempo
+installed, pick one of up to three tasks in the panel and the focus time is
+recorded on it; you can switch tasks at any point in the cycle.
+
 Other plugins can follow sessions through the `crisp-focus:session` workspace
 event (`apiVersion` 3). Each event carries the session id, `kind` (`focus` or
 `break`), `phase`, planned minutes, elapsed time, whether it completed, and
@@ -93,7 +99,7 @@ time.
 From `focusApiVersion` 2, `startFocusSession(minutes, { task })` and
 `startPomodoro({ task })` bind a session to a task from another plugin. Crisp
 Tempo uses this to start focus from a task and record the time on it. A pomodoro
-keeps the task for the whole cycle; starting another session ends the running
+keeps the task until another one is picked in the panel; starting another session ends the running
 one under its own task. The panel shows the task title.
 
 From `focusApiVersion` 3 (1.9.0), every focus session that completes, or ends
