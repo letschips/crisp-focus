@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.20.0)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.20.1)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1095,6 +1095,45 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
 @container (max-width: 285px) {
   .crisp-focus-reading-nav {
     width: auto;
+  }
+}
+
+/* Obsidian runs on iOS 15.6+; color-mix() needs 16.2 and container queries need 16.0. A custom property
+   holding an unsupported color-mix() never falls back to an earlier declaration, hence @supports. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  body { --crisp-pomo-red: var(--color-red); }
+  .crisp-focus-pomo {
+    --pomo-pencil: var(--text-muted);
+    --pomo-fruit: var(--color-red);
+    --pomo-leaf: var(--color-green);
+  }
+  .theme-dark .crisp-focus-pomo {
+    --pomo-control: var(--background-secondary);
+    --pomo-shadow: 0 0 0 0.5px var(--text-faint), 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  }
+  .crisp-focus-pomo__garden .is-drop { fill: transparent; }
+  .crisp-focus-pomo__garden .is-seed { fill: transparent; }
+  .crisp-focus-pomo__garden .is-leaf { fill: rgba(var(--color-green-rgb), 0.26); }
+  .crisp-focus-pomo__garden .is-petal { fill: rgba(var(--color-yellow-rgb), 0.6); }
+  .crisp-focus-pomo__garden .is-fruit { fill: rgba(var(--color-green-rgb), 0.45); }
+  .crisp-focus-reading-article { --crisp-focus-reading-focus-bg: hsla(var(--interactive-accent-hsl), 0.13); }
+  .crisp-focus-about { background: var(--background-secondary); }
+}
+
+@supports not (container-type: inline-size) {
+  @media (max-width: 500px) {
+    .crisp-focus-setting-card__body .setting-item:has(select, input[type="range"], input[type="password"], button) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .crisp-focus-setting-card__body .setting-item-control { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+    .crisp-focus-setting-card__body .setting-item-control :is(select, input) { max-width: 100%; min-width: 0; }
+    .crisp-focus-setting-card__body .setting-item-control :is(select, input[type="range"]) { flex: 1 1 0; }
+    .crisp-focus-reading-nav { order: 1; width: 100%; }
+    .crisp-focus-reading-nav input.crisp-focus-reading-progress { flex: 1; min-width: 3rem; }
+    .crisp-focus-reading-modes button { padding-inline: 0.35em; }
+    .crisp-focus-reading-article { --crisp-focus-reading-gutter: 1.8em; --crisp-focus-reading-indent: 0.72em; }
   }
 }
 
