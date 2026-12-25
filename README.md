@@ -15,7 +15,7 @@ ambient soundscapes to Obsidian.
 - Manual wheel, touch, and scrollbar movement temporarily yields control until writing resumes; mouse clicks and drag selections never move the page.
 - Adjustable animated cursor with reduced-motion support.
 - Ink drop effect (requires activation): choose **Characters**, **Dots** or **Snowflakes** under **Ink drop effect → Style**. The first two decode new text as particles land. With Snowflakes, text appears immediately. Ice crystals turn in the space beside the caret, a gold star blooms at sentence endings, and Enter sends out a small flurry. When neither side of the line has room, the snow disappears rather than covering text. All three styles stay off with reduced motion, on mobile and in Canvas cards.
-- Five synthesized typing themes with a shared output limiter.
+- Six typing themes with a shared output limiter, including the sample-based Mac 1986 keyboard.
 - Independent space/IME confirmation and Enter bell switches. The space preference survives scene changes.
 - Six bundled local ambient soundscapes, including the quieter **Wood-burning fireplace** and **Hearth and snow outside** under **Ambient sound → Background ambience**. Both winter tracks are original synthesized audio for offline playback, with no bells, music, voices or third-party recordings. Recreate them with `python3 scripts/render-winter-ambience.py` (requires NumPy and FFmpeg with libmp3lame).
 - IME-aware typing feedback and pop-out window support.
