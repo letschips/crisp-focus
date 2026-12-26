@@ -8,6 +8,7 @@ ambient soundscapes to Obsidian.
 - One Focus mode master switch that preserves individual feature choices.
 - Four atomic Focus scenes for silent, typewriter, rainy, and ocean writing.
 - Clean typing (requires activation): collapses both sidebars and hides tabs, view header, ribbon and (optionally) the status bar, leaving only the page (desktop).
+- Auto-fold note properties (off by default): collapses the properties block when opening an existing note, leaves newly created notes expanded, and never edits the note's YAML.
 - Structured reading (requires activation): breaks Chinese and English prose into reading lines with indentation, highlighted logic words and optional line numbers.
 - Restorable 1–240 minute focus sessions with pause, resume, and status-bar controls.
 - Pomodoro timer (requires activation): focus and break phases with a long break after each set, a status-bar panel, phase chimes, and a daily goal.
@@ -39,6 +40,15 @@ still drags the window. Leaving clean typing reopens only the sidebars that were
 open before. The mode is not saved: it ends when the plugin unloads or Obsidian
 restarts. The view header is hidden in note and structured reading views.
 Desktop only. Requires a valid Crisp license.
+
+## Auto-fold note properties
+
+Turn on **Auto-fold note properties** in Focus settings to collapse the
+properties block when you open an existing note. Newly created notes stay
+expanded. If you expand properties by hand, switching to another tab and
+returning keeps them open. The option is off by default, works without a Crisp
+license, and uses Obsidian's native properties collapse without editing the
+note's frontmatter. Notes opened in source mode are left unchanged.
 
 ## Structured reading
 
