@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.21.1)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.21.2)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1100,6 +1100,11 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   .crisp-focus-pomo__garden .is-fruit { fill: rgba(var(--color-green-rgb), 0.45); }
   .crisp-focus-reading-article { --crisp-focus-reading-focus-bg: hsla(var(--interactive-accent-hsl), 0.13); }
   .crisp-focus-about { background: var(--background-secondary); }
+  .crisp-focus-pomo__meta { background: var(--background-secondary); }
+  .crisp-focus-pomo button.crisp-focus-pomo__pick-item.is-chosen { background: hsla(var(--interactive-accent-hsl), 0.12) !important; }
+  .crisp-focus-pomo button.crisp-focus-pomo__btn:hover { background: var(--pomo-control) !important; }
+  .crisp-focus-reading-controls button:hover:not(:disabled) { background: var(--background-modifier-hover) !important; }
+  .crisp-focus-reading-line { border-inline-start: 1px solid var(--background-modifier-border); }
 }
 
 @supports not (container-type: inline-size) {
