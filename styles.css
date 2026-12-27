@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.21.3)
+   Crisp Focus - Spring-Eased Cursor, Typewriter Scrolling & Local Ambient Engine (v1.22.0)
    Crafted by letschips (Xiaohongshu)
    ========================================================================== */
 
@@ -1302,4 +1302,93 @@ body.crisp-focus-clean-typing .sidebar-toggle-button {
   --crisp-focus-light-leaves-b: var(--crisp-focus-light-leaves-b-dark);
   --crisp-focus-light-shade: rgba(0, 0, 0, 0.14);
   --crisp-focus-light-warm: linear-gradient(transparent, transparent);
+}
+
+/* 机械指针展台与材质选择 */
+.crisp-focus-pointer-stage {
+  padding: 12px 0 8px;
+}
+.crisp-focus-pointer-preview {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .crisp-focus-pointer-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.crisp-focus-pointer-preview__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 86px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.crisp-focus-pointer-preview__tile:hover {
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-modifier-hover);
+}
+.crisp-focus-pointer-preview__tile:active {
+  background: var(--background-modifier-active-hover);
+}
+.crisp-focus-pointer-preview__tile img {
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+}
+.crisp-focus-pointer-preview__label {
+  font-size: var(--font-ui-smaller);
+  line-height: 1.2;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.crisp-focus-pointer-hint {
+  margin-top: 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  text-align: center;
+}
+.crisp-focus-pointer-finishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.crisp-focus-pointer-finish {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--font-ui-small);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+.crisp-focus-pointer-finish:hover {
+  color: var(--text-normal);
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-modifier-hover);
+}
+.crisp-focus-pointer-finish.is-active {
+  color: var(--text-normal);
+  font-weight: 500;
+  border-color: var(--interactive-accent);
+  background: var(--background-modifier-hover);
+}
+.crisp-focus-pointer-finish__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
 }

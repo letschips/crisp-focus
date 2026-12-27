@@ -50,6 +50,10 @@ returning keeps them open. The option is off by default, works without a Crisp
 license, and uses Obsidian's native properties collapse without editing the
 note's frontmatter. Notes opened in source mode are left unchanged.
 
+## Mechanical pointer
+
+On desktop, Crisp Focus can replace the mouse pointer with small metal ones: arrow, hand, text, zoom, move and wait. Each holds a gear and a ruby bearing that turn when you press. Choose steel, titanium, brass or blued, one of three sizes, and whether the pointer moves. It works outside focus mode too and is off by default.
+
 ## Structured reading
 
 Run `Toggle structured reading` in a Markdown note to read in its current tab,
