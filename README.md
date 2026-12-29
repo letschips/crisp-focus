@@ -150,6 +150,15 @@ The ZIP includes the `audio/` directory with all six tracks, including the
 original rain, campfire, ocean, and wind. Keep each vault's `data.json` when
 deploying an update.
 
+To update by hand, replace only the three release files in the existing plugin
+folder. Do not install GitHub's "Source code" archive; it unpacks to a new
+folder for every version. If the folder did change, Crisp Focus takes settings
+and focus sessions over from the old one at startup, or from a copy it keeps on
+this device (without the license key).
+
+更新时只替换这三个发布文件，保留原文件夹；不要用 GitHub 的 Source code 压缩包安装。
+文件夹换了，启动时会从旧文件夹或本机备份自动接回设置和专注记录。
+
 ## Distribution checklist
 
 Before public distribution, verify that all bundled audio files have
