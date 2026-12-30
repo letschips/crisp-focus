@@ -132,9 +132,9 @@ soundscapes require a valid Crisp license. Without one,
 saved typewriter choices are kept but have no effect until activation. A
 license with an expiry date stops unlocking these features at that moment,
 even while Obsidian stays open. License signatures are
-validated locally first. Online verification sends the license key, plugin ID, vault ID when available, and device identifier to verify the license and its seats. The verification request does not include note content. If the service is unreachable, a license
-with a valid local signature keeps working offline; an explicit rejection from
-the service (for example, a revoked license or no seats left) disables these features and pauses an active session. The same-vault device warning is not a rejection.
+validated locally first. Online verification sends the license key, plugin ID, vault ID when available, and device identifier to verify the license and its seats. The verification request does not include note content. The first activation needs an internet
+connection. After that, this device works offline for up to 45 days, and going online once renews it.
+An explicit rejection from the service (for example, a revoked license or no seats left) disables these features and pauses an active session. The same-vault device warning is not a rejection.
 
 The license code is stored only in the current vault's plugin `data.json`.
 Keep that file private and exclude it from shared archives.
